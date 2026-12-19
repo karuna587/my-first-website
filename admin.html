@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex">
     <title>Admin Portal - Chepauk Campus Library</title>
     <script>if (!sessionStorage.getItem('unomAdmin')) location.replace('login.html');</script>
-    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body>
     <header class="bar">
@@ -23,15 +23,20 @@
         </div>
     </header>
     <div class="work">
-        <nav aria-label="Website sections"><h2>Sections</h2><ul id="sections"></ul></nav>
+        <nav aria-label="Website sections and pages">
+            <h2>Home page</h2><ul id="sections"></ul>
+            <h2>Pages</h2><ul id="pages"></ul>
+            <button id="addPage" class="main">Add new page</button>
+        </nav>
         <main>
-            <p class="hint">Click any part of your website below to change it.</p>
+            <p class="hint"><strong id="where">Home page</strong> <span>Click any part below to change it.</span></p>
             <iframe id="preview" title="Website preview. Click a section to edit it."></iframe>
         </main>
     </div>
     <dialog id="editor" aria-labelledby="editorTitle"></dialog>
     <dialog id="ask"></dialog>
     <div id="toast" role="status"></div>
-    <script src="admin.js"></script>
+    <script src="upgrade-content.js?v=2"></script>
+    <script src="admin.js?v=2"></script>
 </body>
 </html>

@@ -11,9 +11,10 @@ const REPO = (() => {
 /* ---------- What can be edited ---------- */
 const text = (key, label, extra) => ({ key, label, type: 'text', ...extra });
 const heading = text('heading', 'Heading');
-const linkRows = (key, label) => ({ key, label, type: 'sheet', columns: [text('label', 'Name', { wide: 1 }), text('url', 'Web address', { wide: 1 })] });
+const LINK_HELP = 'Use “Page” to open a page of this website, or paste a full address such as https://...';
+const linkRows = (key, label) => ({ key, label, type: 'sheet', help: LINK_HELP, columns: [text('label', 'Name', { wide: 1 }), { key: 'url', label: 'Web address', type: 'link' }] });
 const infoSheet = (file) => ({ key: 'items', label: 'List', type: 'sheet', file, help: 'One row for each notice. The order here is the order on the website.', columns: [
-    { key: 'date', label: 'Date', type: 'date' }, text('title', 'Title', { wide: 1 }), { key: 'description', label: 'Details', type: 'long' }, text('link', 'Link (optional)', { wide: 1 })] });
+    { key: 'date', label: 'Date', type: 'date' }, text('title', 'Title', { wide: 1 }), { key: 'description', label: 'Details', type: 'long' }, { key: 'link', label: 'Link (optional)', type: 'link' }] });
 const pageFields = [heading, text('tagline', 'Small heading'), { key: 'text', label: 'Text', type: 'long', help: 'Press Enter to start a new paragraph.' }, { key: 'image', label: 'Photo', type: 'image' }];
 const ICONS = { 'fa-book': 'Book', 'fa-tablet-screen-button': 'Tablet', 'fa-book-open-reader': 'Reader', 'fa-book-bookmark': 'Bound book', 'fa-graduation-cap': 'Graduation cap', 'fa-file-lines': 'Document', 'fa-newspaper': 'Newspaper', 'fa-database': 'Database', 'fa-compact-disc': 'CD / DVD', 'fa-map': 'Map', 'fa-scroll': 'Manuscript', 'fa-users': 'People' };
 
@@ -27,8 +28,8 @@ const SECTIONS = [
     { id: 'arrivals', name: 'New Arrival', at: ['.arrivals-section'], fields: [heading, { key: 'items', label: 'Books', type: 'sheet', file: 'New Arrival', help: 'If you leave the cover empty, the website looks for it online using the ISBN.', columns: [text('title', 'Title', { wide: 1 }), text('author', 'Author', { wide: 1 }), text('callNum', 'Call Num'), text('isbn', 'ISBN'), { key: 'image', label: 'Cover photo', type: 'image' }] }] },
     { id: 'research', name: 'Research Publications', at: ['.research-metrics-bg'], fields: [heading, text('subtitle', 'Subtitle'),
         ...[['scopus', 'Scopus'], ['wos', 'Web of Science']].flatMap(([k, n]) => [['Publications', 'total publications'], ['Citations', 'total citations'], ['HIndex', 'h-index']].map(([s, l]) => text(k + s, n + ': ' + l, { number: 1 })))] },
-    { id: 'papers', name: 'Faculty Research Publications', at: ['.duo-half', 0], fields: [heading, { key: 'items', label: 'Publications', type: 'sheet', file: 'Faculty Research Publications', help: 'The title shows when the mouse is over a card. If you add a link, the card opens it.', columns: [text('title', 'Paper title', { wide: 1 }), text('citations', 'Citation'), text('year', 'Year'), text('link', 'Link / DOI address', { wide: 1 }), { key: 'image', label: 'Photo', type: 'image' }] }] },
-    { id: 'unomBooks', name: 'Book Authored by UNOM', at: ['.duo-half', 1], fields: [heading, { key: 'items', label: 'Books', type: 'sheet', file: 'Book Authored by UNOM', help: 'The title shows when the mouse is over a card. If you add a link, the card opens it.', columns: [text('title', 'Book title', { wide: 1 }), text('accNo', 'Acc No.'), text('callNo', 'Call No.'), text('link', 'Link (optional)', { wide: 1 }), { key: 'image', label: 'Cover photo', type: 'image' }] }] },
+    { id: 'papers', name: 'Faculty Research Publications', at: ['.duo-half', 0], fields: [heading, { key: 'items', label: 'Publications', type: 'sheet', file: 'Faculty Research Publications', help: 'The title shows when the mouse is over a card. If you add a link, the card opens it.', columns: [text('title', 'Paper title', { wide: 1 }), text('citations', 'Citation'), text('year', 'Year'), { key: 'link', label: 'Link / DOI address', type: 'link' }, { key: 'image', label: 'Photo', type: 'image' }] }] },
+    { id: 'unomBooks', name: 'Book Authored by UNOM', at: ['.duo-half', 1], fields: [heading, { key: 'items', label: 'Books', type: 'sheet', file: 'Book Authored by UNOM', help: 'The title shows when the mouse is over a card. If you add a link, the card opens it.', columns: [text('title', 'Book title', { wide: 1 }), text('accNo', 'Acc No.'), text('callNo', 'Call No.'), { key: 'link', label: 'Link (optional)', type: 'link' }, { key: 'image', label: 'Cover photo', type: 'image' }] }] },
     { id: 'resources', name: 'Library Resources', at: ['.library-resources-bg'], fields: [heading, { key: 'items', label: 'Resources', type: 'sheet', columns: [{ key: 'icon', label: 'Icon', type: 'icon' }, text('count', 'Number'), text('label', 'Name', { wide: 1 })] }] },
     { id: 'publishers', name: 'Subscribed Publisher Resources', at: ['.publisher-section'], fields: [heading, { key: 'items', label: 'Publisher photos', type: 'photos' }] },
     { id: 'ranganathan', name: 'Dr. S.R. Ranganathan', at: ['.srr-feature-section'], fields: pageFields },
@@ -36,6 +37,16 @@ const SECTIONS = [
     { id: 'testimonials', name: 'Testimonials', at: ['.pre-footer-section'], fields: [heading, { key: 'items', label: 'Testimonials', type: 'sheet', file: 'Testimonials', columns: [text('name', 'Name', { wide: 1 }), text('role', 'Designation', { wide: 1 }), { key: 'text', label: 'Testimonial', type: 'long' }] }] },
     { id: 'footer', name: 'Footer and contact', at: ['.site-footer'], fields: [text('title', 'Title'), text('subtitle', 'Subtitle'), linkRows('links', 'Quick Links'), { key: 'address', label: 'Address', type: 'long' }, text('phone', 'Phone'), text('email', 'Email'), text('mapUrl', 'Google map', { map: 1, help: 'In Google Maps choose Share, then Embed a map, and paste the code here.' })] },
 ];
+
+/* What a page can be built from. */
+const BLOCKS = {
+    text: { name: 'Text', empty: { heading: '', text: '' }, fields: [text('heading', 'Heading (optional)'), { key: 'text', label: 'Text', type: 'long', help: 'Leave an empty line to start a new paragraph.' }] },
+    photo: { name: 'Photo', empty: { heading: '', image: '', caption: '' }, fields: [text('heading', 'Heading (optional)'), { key: 'image', label: 'Photo', type: 'image' }, text('caption', 'Caption (optional)')] },
+    gallery: { name: 'Photo gallery', empty: { heading: '', items: [] }, fields: [text('heading', 'Heading (optional)'), { key: 'items', label: 'Photos', type: 'photos', itemName: 'Caption', max: 1200 }] },
+    table: { name: 'Table', empty: { heading: '', rows: [['', '', ''], ['', '', '']] }, fields: [text('heading', 'Heading (optional)'), { key: 'rows', label: 'Table', type: 'sheet', free: true, file: 'Table', help: 'Row 1 is the heading row of the table.' }] },
+    links: { name: 'Links', empty: { heading: '', items: [] }, fields: [text('heading', 'Heading (optional)'), linkRows('items', 'Links')] },
+    files: { name: 'PDF files', empty: { heading: '', items: [] }, fields: [text('heading', 'Heading (optional)'), { key: 'items', label: 'Files', type: 'sheet', columns: [text('label', 'Name', { wide: 1 }), { key: 'file', label: 'PDF', type: 'file' }] }] },
+};
 
 /* ---------- State and draft (kept in this browser until published) ---------- */
 let content = null;      // what the preview shows
@@ -92,6 +103,20 @@ function showStatus() {
 
 /* ---------- Preview ---------- */
 const preview = $('preview');
+let current = null;      // slug of the page in the preview, or null for the home page
+let afterLoad = null;
+function show(slug, then) {
+    if (slug === current && preview.contentDocument && preview.contentDocument.getElementById('editChip')) { if (then) then(); return; }
+    current = slug;
+    afterLoad = then || null;
+    preview.src = 'index.html?edit=1' + (slug === null ? '' : '&page=' + encodeURIComponent(slug));
+    listPages();
+}
+function listPages() {
+    const page = content.pages.find((p) => p.slug === current);
+    $('where').textContent = (page ? page.title : 'Home page') + '.';
+    $('pages').replaceChildren(...content.pages.map((p) => make('li', {}, make('button', { type: 'button', textContent: p.title, className: p.slug === current ? 'on' : '', onclick: () => show(p.slug, () => openPage(p.slug)) }))));
+}
 function refresh() { preview.contentWindow.SiteContent.apply(content, imageUrl); }
 function setUpPreview() {
     const doc = preview.contentDocument;
@@ -100,7 +125,9 @@ function setUpPreview() {
     doc.head.append(make('style', { textContent: '.can-edit,.can-edit *{cursor:pointer!important}.can-edit.hot{outline:3px solid #f59e0b;outline-offset:-3px}iframe{pointer-events:none}#editChip{position:absolute;z-index:9999;background:#f59e0b;color:#1e1503;font:600 14px system-ui,sans-serif;padding:5px 11px;pointer-events:none}' }));
     const chip = make('div', { id: 'editChip', hidden: true });
     doc.body.append(chip);
-    const places = SECTIONS.map((s) => [doc.querySelectorAll(s.at[0])[s.at[1] || 0], s]);
+    const places = SECTIONS.map((s) => [doc.querySelectorAll(s.at[0])[s.at[1] || 0], s]).filter(([node]) => node);
+    const pageBox = doc.getElementById('sitePage');
+    if (pageBox) places.push([pageBox, { name: 'this page', page: current }]);
     places.forEach(([node]) => node.classList.add('can-edit'));
     const find = (target) => places.find(([node]) => node === target.closest('.can-edit'));
     doc.addEventListener('mouseover', (e) => {
@@ -117,9 +144,10 @@ function setUpPreview() {
         e.preventDefault();
         e.stopPropagation();
         const hit = find(e.target);
-        if (hit) openEditor(hit[1]);
+        if (hit) { if (hit[1].page) openPage(hit[1].page); else openEditor(hit[1]); }
     }, true);
     doc.addEventListener('submit', (e) => e.preventDefault(), true);
+    if (afterLoad) { const run = afterLoad; afterLoad = null; run(); }
 }
 
 /* ---------- Photos ---------- */
@@ -162,6 +190,53 @@ async function choosePhoto(max) {
     try { return await addPhoto(file, max); } catch (e) { toast(e.message); return null; }
 }
 
+async function choosePdf() {
+    const [file] = await pickFiles('application/pdf');
+    if (!file) return null;
+    if (file.type !== 'application/pdf') { toast('Please choose a PDF file.'); return null; }
+    if (file.size > 10e6) { toast('This PDF is larger than 10 MB. Please make it smaller first.'); return null; }
+    const path = 'uploads/' + (file.name.replace(/\.\w+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'file') + '-' + Date.now().toString(36) + '.pdf';
+    photos[path] = await readUrl(file);
+    return path;
+}
+
+/* ---------- Choosing or creating a page for a web address ---------- */
+let newPages = [];       // created in the open editor; kept only when it is saved
+const allPages = () => content.pages.concat(newPages);
+function createPage(title) {
+    const all = allPages(), page = makePage(all, title);
+    newPages.push(page);
+    return page;
+}
+async function choosePage(address, title) {
+    const select = make('select', { id: 'pickPage' }, make('option', { value: '', textContent: 'Create a new page' }), make('option', { value: 'index.html', textContent: 'Home page' }),
+        ...allPages().map((p) => make('option', { value: PAGE_ADDRESS + p.slug, textContent: p.title })));
+    select.value = address;
+    if (select.selectedIndex < 0) select.value = '';
+    const name = make('input', { id: 'newPageName', value: title || '' }), part = make('div', {}, make('label', { htmlFor: 'newPageName', textContent: 'New page name' }), name);
+    select.onchange = () => { part.hidden = !!select.value; };
+    select.onchange();
+    const ok = await ask('Choose a page', [make('label', { htmlFor: 'pickPage', textContent: 'Open this page' }), select, part], [['Cancel', null], ['Use this page', true, true]]);
+    if (!ok) return null;
+    if (select.value) return select.value;
+    if (!name.value.trim()) { toast('Please type a name for the new page.'); return null; }
+    return PAGE_ADDRESS + createPage(name.value).slug;
+}
+/* Gives every row that has a name but no address its own new page. */
+function fillAddresses(rows, key, quiet) {
+    let made = 0, unnamed = 0;
+    rows.forEach((r) => {
+        const now = (r[key] || '').trim(), title = (r.title || r.label || r.name || '').trim();
+        if (now && now !== '#') return;
+        if (!title) { unnamed++; return; }
+        if (/^home$/i.test(title)) { r[key] = 'index.html'; return; }
+        const same = allPages().find((p) => p.title.toLowerCase() === title.toLowerCase());
+        r[key] = PAGE_ADDRESS + (same || createPage(title)).slug;
+        if (!same) made++;
+    });
+    if (!quiet) toast((made ? made + (made === 1 ? ' page' : ' pages') + ' created. Choose Save to keep.' : 'No page was needed.') + (unnamed ? ' ' + unnamed + ' rows have no name, so they were skipped.' : ''));
+}
+
 /* ---------- Excel ---------- */
 let excelReady;
 function loadExcel() {
@@ -189,12 +264,13 @@ function cellText(cell, type) {
 async function downloadExcel(field, rows) {
     await loadExcel();
     const book = new ExcelJS.Workbook(), sheet = book.addWorksheet('Sheet1');
-    sheet.columns = field.columns.map((c) => ({ header: c.label, key: c.key, width: c.type === 'long' ? 60 : c.wide ? 36 : 18 }));
-    rows.forEach((r) => sheet.addRow(r));
+    if (field.free) rows.forEach((r) => sheet.addRow(Array.from(r)));
+    else sheet.columns = field.columns.map((c) => ({ header: c.label, key: c.key, width: c.type === 'long' ? 60 : c.wide ? 36 : 18 }));
+    if (!field.free) rows.forEach((r) => sheet.addRow(r));
     sheet.getRow(1).font = { bold: true };
     sheet.views = [{ state: 'frozen', ySplit: 1 }];
     sheet.eachRow((r) => { r.alignment = { wrapText: true, vertical: 'top' }; });
-    field.columns.forEach((c, i) => { sheet.getColumn(i + 1).numFmt = '@'; });
+    if (!field.free) field.columns.forEach((c, i) => { sheet.getColumn(i + 1).numFmt = '@'; });
     const url = URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     make('a', { href: url, download: (field.file || field.label) + '.xlsx' }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
@@ -204,6 +280,12 @@ async function readExcel(file, field) {
     const book = new ExcelJS.Workbook();
     try { await book.xlsx.load(await file.arrayBuffer()); } catch (e) { throw new Error('This file could not be read. Save it as an Excel Workbook (.xlsx) and try again.'); }
     const sheet = book.worksheets[0];
+    if (field.free) {
+        const table = [];
+        sheet.eachRow((row) => { const line = []; for (let i = 1; i <= Math.min(sheet.columnCount, 20); i++) line.push(cellText(row.getCell(i))); if (line.some(Boolean)) table.push(line); });
+        if (!table.length) throw new Error('This file is empty.');
+        return table;
+    }
     const plain = (s) => String(s).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
     const where = {};
     sheet.getRow(1).eachCell((cell, n) => {
@@ -237,10 +319,19 @@ function photoCell(get, set, max) {
     return [img, button, clear];
 }
 
-function sheetField(field, data) {
+function sheetField(original, data) {
+    const field = { ...original };
     const wrap = make('div', { className: 'sheet-wrap' });
     const rows = () => data[field.key];
-    const blank = () => Object.fromEntries(field.columns.map((c) => [c.key, c.type === 'icon' ? 'fa-book' : '']));
+    /* A free table has columns A, B, C... and each row is a plain list. */
+    const setColumns = () => {
+        if (!field.free) return;
+        const width = Math.max(1, ...rows().map((r) => r.length));
+        rows().forEach((r) => { while (r.length < width) r.push(''); });
+        field.columns = Array.from({ length: width }, (_, i) => text(i, String.fromCharCode(65 + i)));
+    };
+    setColumns();
+    const blank = () => field.free ? field.columns.map(() => '') : Object.fromEntries(field.columns.map((c) => [c.key, c.type === 'icon' ? 'fa-book' : '']));
     const focusCell = (r, c) => { const n = wrap.querySelector(`[data-r="${r}"][data-c="${c}"]`); if (n) n.focus(); };
     const addRow = () => { rows().push(blank()); draw(); focusCell(rows().length - 1, 0); };
 
@@ -257,8 +348,9 @@ function sheetField(field, data) {
         table.forEach((line, i) => {
             if (!rows()[r + i]) { if (field.fixed) return; rows().push(blank()); }
             line.forEach((v, j) => {
+                if (field.free && c + j < 20) rows()[r + i][c + j] = v.trim();
                 const col = field.columns[c + j];
-                if (col && col.type !== 'image' && col.type !== 'icon') rows()[r + i][col.key] = col.type === 'date' ? toIsoDate(v) : v.trim();
+                if (!field.free && col && !['image', 'icon', 'file'].includes(col.type)) rows()[r + i][col.key] = col.type === 'date' ? toIsoDate(v) : v.trim();
             });
         });
         draw();
@@ -267,6 +359,14 @@ function sheetField(field, data) {
     function cell(row, r, col, c) {
         const td = make('td', { className: col.wide ? 'w' : '' });
         if (col.type === 'image') { td.append(make('div', { className: 'pic' }, ...photoCell(() => row[col.key], (v) => { row[col.key] = v; }))); return td; }
+        if (col.type === 'file') {
+            const name = make('span'), button = make('button', { type: 'button' });
+            const draw = () => { name.textContent = row[col.key] ? row[col.key].split('/').pop() : ''; button.textContent = row[col.key] ? 'Change' : 'Upload PDF'; };
+            button.onclick = async () => { const p = await choosePdf(); if (p) { row[col.key] = p; draw(); } };
+            draw();
+            td.append(make('div', { className: 'pic' }, button, name));
+            return td;
+        }
         let input;
         if (col.type === 'icon') {
             const options = row[col.key] in ICONS ? ICONS : { [row[col.key]]: row[col.key], ...ICONS };
@@ -284,10 +384,18 @@ function sheetField(field, data) {
             if (input.type === 'text' && e.key === 'ArrowDown') focusCell(r + 1, c);
             if (input.type === 'text' && e.key === 'ArrowUp') focusCell(r - 1, c);
         };
-        td.append(input);
+        if (col.type === 'link') {
+            const pick = make('button', { type: 'button', textContent: 'Page', onclick: async () => {
+                const address = await choosePage(input.value, row.title || row.label || '');
+                if (address) { row[col.key] = input.value = address; }
+            } });
+            pick.setAttribute('aria-label', 'Choose or create a page for row ' + (r + 1));
+            td.append(make('div', { className: 'link-cell' }, input, pick));
+        } else td.append(input);
         return td;
     }
     function draw() {
+        setColumns();
         const top = wrap.scrollTop, left = wrap.scrollLeft;
         const head = make('tr', {}, make('th', { className: 'num' }), ...field.columns.map((c) => make('th', { textContent: c.label })), field.fixed ? null : make('th', { textContent: 'Row' }));
         const body = rows().map((row, r) => {
@@ -301,7 +409,7 @@ function sheetField(field, data) {
             }
             return tr;
         });
-        wrap.replaceChildren(make('table', { className: 'sheet' }, make('thead', {}, head), make('tbody', {}, ...body)));
+        wrap.replaceChildren(make('table', { className: field.free ? 'sheet free' : 'sheet' }, make('thead', {}, head), make('tbody', {}, ...body)));
         if (!rows().length) wrap.append(make('p', { className: 'empty', textContent: 'No rows yet. Choose “Add row” to begin.' }));
         wrap.scrollTop = top;
         wrap.scrollLeft = left;
@@ -313,15 +421,19 @@ function sheetField(field, data) {
             const fresh = await readExcel(file, field);
             const how = !rows().length ? 'replace' : await ask('Use ' + fresh.length + ' rows from ' + file.name + '?', 'You can replace the rows in this sheet, or add the new rows below them.', [['Cancel', null], ['Add below', 'add'], ['Replace all rows', 'replace', true]]);
             if (!how) return;
-            const key = field.columns[0].key, pic = field.columns.find((c) => c.type === 'image');
+            const key = field.columns[0].key, pic = !field.free && field.columns.find((c) => c.type === 'image');
             if (pic) fresh.forEach((f) => { const old = !f[pic.key] && f[key] && rows().find((o) => o[key] === f[key]); if (old) f[pic.key] = old[pic.key]; });
             data[field.key] = how === 'add' ? rows().concat(fresh) : fresh;
             draw();
             toast(fresh.length + ' rows added from Excel. Choose Save to keep them.');
         } catch (e) { toast(e.message); }
     }
+    const link = field.columns.find((c) => c.type === 'link');
     const tools = field.fixed ? null : make('div', { className: 'tools' },
         make('button', { type: 'button', textContent: 'Add row', onclick: addRow }),
+        field.free ? make('button', { type: 'button', textContent: 'Add column', onclick: () => { if (field.columns.length < 20) { if (!rows().length) rows().push(['']); rows().forEach((r) => r.push('')); draw(); } } }) : null,
+        field.free ? make('button', { type: 'button', textContent: 'Delete last column', onclick: () => { if (field.columns.length > 1) { rows().forEach((r) => r.pop()); draw(); } } }) : null,
+        link ? make('button', { type: 'button', textContent: 'Create pages for empty addresses', onclick: () => { fillAddresses(rows(), link.key); draw(); } }) : null,
         field.file ? make('button', { type: 'button', textContent: 'Upload Excel file', onclick: importExcel }) : null,
         field.file ? make('button', { type: 'button', textContent: 'Download as Excel', onclick: () => downloadExcel(field, rows()).catch((e) => toast(e.message)) }) : null);
     draw();
@@ -334,7 +446,7 @@ function photosField(field, data) {
     async function add(files) {
         const failed = [];
         for (const f of files) {
-            try { const image = await addPhoto(f, 500); rows().push({ name: f.name.replace(/\.\w+$/, ''), image, link: '' }); } catch (e) { failed.push(e.message); }
+            try { const image = await addPhoto(f, field.max || 500); rows().push({ name: f.name.replace(/\.\w+$/, ''), image, link: '' }); } catch (e) { failed.push(e.message); }
         }
         draw();
         if (failed.length) toast(failed.join(' '));
@@ -342,13 +454,13 @@ function photosField(field, data) {
     }
     function draw() {
         grid.replaceChildren(...rows().map((p, i) => {
-            const name = make('input', { value: p.name, placeholder: 'Publisher name', oninput: () => { p.name = name.value; } });
+            const name = make('input', { value: p.name, placeholder: field.itemName || 'Publisher name', oninput: () => { p.name = name.value; } });
             const link = make('input', { value: p.link, placeholder: 'Link (optional)', oninput: () => { p.link = link.value; } });
-            name.setAttribute('aria-label', 'Publisher name ' + (i + 1));
-            link.setAttribute('aria-label', 'Publisher link ' + (i + 1));
+            name.setAttribute('aria-label', (field.itemName || 'Publisher name') + ' ' + (i + 1));
+            link.setAttribute('aria-label', 'Link ' + (i + 1));
             const move = (label, text, to) => { const b = make('button', { type: 'button', textContent: label, disabled: to < 0 || to >= rows().length, onclick: () => { rows().splice(to, 0, rows().splice(i, 1)[0]); draw(); } }); b.setAttribute('aria-label', text + ' ' + p.name); return b; };
             return make('div', { className: 'logo' }, make('img', { src: imageUrl(p.image), alt: '', loading: 'lazy' }), name, link,
-                make('div', { className: 'tools' }, move('←', 'Move earlier', i - 1), move('→', 'Move later', i + 1), make('button', { type: 'button', textContent: 'Delete', onclick: () => { rows().splice(i, 1); draw(); } })));
+                make('div', { className: 'tools' }, make('button', { type: 'button', textContent: 'Page', onclick: async () => { const a = await choosePage(p.link, p.name); if (a) { p.link = link.value = a; } } }), move('←', 'Move earlier', i - 1), move('→', 'Move later', i + 1), make('button', { type: 'button', textContent: 'Delete', onclick: () => { rows().splice(i, 1); draw(); } })));
         }));
     }
     const drop = make('div', { className: 'drop' }, make('button', { type: 'button', className: 'main', textContent: 'Upload photos', onclick: async () => add(await pickFiles('image/png,image/jpeg,image/webp,image/gif', true)) }), make('p', { className: 'help', textContent: 'You can choose many photos at once, or drag them here.' }));
@@ -356,11 +468,32 @@ function photosField(field, data) {
     drop.ondragleave = () => drop.classList.remove('over');
     drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); add(Array.from(e.dataTransfer.files)); };
     draw();
-    return [drop, grid];
+    const fill = make('div', { className: 'tools' }, make('button', { type: 'button', textContent: 'Create pages for empty addresses', onclick: () => { fillAddresses(rows(), 'link'); draw(); } }));
+    return [drop, field.itemName ? null : fill, grid];
 }
 
-function fieldView(field, data) {
-    const id = 'f-' + field.key;
+/* The page builder: a list of parts that can be added, moved and deleted. */
+function blocksField(field, data) {
+    const list = make('div');
+    const blocks = data[field.key];
+    function draw(focus) {
+        list.replaceChildren(...blocks.map((b, i) => {
+            const kind = BLOCKS[b.type], act = (label, name, disabled, run) => { const n = make('button', { type: 'button', textContent: label, disabled, onclick: run }); n.setAttribute('aria-label', name + ' part ' + (i + 1)); return n; };
+            const move = (to) => () => { blocks.splice(to, 0, blocks.splice(i, 1)[0]); draw(); };
+            return make('div', { className: 'block' }, make('div', { className: 'block-head' }, make('strong', { textContent: (i + 1) + '. ' + kind.name }),
+                act('↑', 'Move up', i === 0, move(i - 1)), act('↓', 'Move down', i === blocks.length - 1, move(i + 1)), act('Delete', 'Delete', false, () => { blocks.splice(i, 1); draw(); })),
+                make('div', { className: 'block-body' }, ...kind.fields.map((f) => fieldView(f, b, i + '-'))));
+        }));
+        if (!blocks.length) list.append(make('p', { className: 'help', textContent: 'This page is blank. Add a part below.' }));
+        if (focus) { const last = list.lastElementChild, input = last.querySelector('input'); last.scrollIntoView({ block: 'nearest' }); if (input) input.focus(); }
+    }
+    draw();
+    return [list, make('div', { className: 'add-block' }, make('div', { className: 'label', textContent: 'Add to this page' }), make('div', { className: 'tools' },
+        ...Object.entries(BLOCKS).map(([type, k]) => make('button', { type: 'button', textContent: k.name, onclick: () => { blocks.push({ type, ...copy(k.empty) }); draw(true); } }))))];
+}
+
+function fieldView(field, data, prefix) {
+    const id = 'f-' + (prefix || '') + field.key;
     const box = make('div', { className: 'field' });
     const simple = field.type === 'text' || field.type === 'long';
     box.append(simple ? make('label', { htmlFor: id, textContent: field.label }) : make('div', { className: 'label', textContent: field.label }));
@@ -371,13 +504,13 @@ function fieldView(field, data) {
         input.oninput = () => { data[field.key] = input.value; };
         box.append(input);
     } else if (field.type === 'image') box.append(make('div', { className: 'photo' }, ...photoCell(() => data[field.key], (v) => { data[field.key] = v; }, field.max || 1200).slice(0, 2)));
-    else box.append(...(field.type === 'photos' ? photosField : sheetField)(field, data).filter(Boolean));
+    else box.append(...({ photos: photosField, blocks: blocksField }[field.type] || sheetField)(field, data).filter(Boolean));
     return box;
 }
 
 /* Returns a message if something typed cannot be used. */
 function check(section, data) {
-    const badLink = (u) => u && !/^(https?:\/\/|www\.|mailto:|tel:|#|[\w./%-]+$)/i.test(u.trim());
+    const badLink = (u) => u && !/^(https?:\/\/|www\.|mailto:|tel:|#|[\w./%?=&#-]+$)/i.test(u.trim());
     for (const f of section.fields) {
         if (f.number) {
             data[f.key] = String(data[f.key]).replace(/[,\s]/g, '');
@@ -388,6 +521,11 @@ function check(section, data) {
             if (m) data[f.key] = m[1].replace(/&amp;/g, '&');
             if (!/^https:\/\/www\.google\.com\/maps\//.test(data[f.key])) return 'Please paste the Google Maps embed code.';
         }
+        if (f.required && !data[f.key].trim()) return f.label + ' cannot be empty.';
+        if (f.type === 'blocks') {
+            for (const b of data[f.key]) { const problem = check(BLOCKS[b.type], b); if (problem) return BLOCKS[b.type].name + ': ' + problem; }
+            continue;
+        }
         if (!Array.isArray(data[f.key])) continue;
         if (!f.fixed) data[f.key] = data[f.key].filter((r) => Object.entries(r).some(([k, v]) => k !== 'icon' && String(v).trim()));
         for (const [i, r] of data[f.key].entries()) if (badLink(r.link) || badLink(r.url)) return f.label + ', row ' + (i + 1) + ': the link should start with https://';
@@ -396,10 +534,45 @@ function check(section, data) {
     return '';
 }
 
+const pageSection = (page) => ({ id: 'page', name: 'Page: ' + page.title, page: page.slug, fields: [text('title', 'Page name', { required: 1 }), { key: 'blocks', label: 'Page content', type: 'blocks' }] });
+function openPage(slug) {
+    const page = content.pages.find((p) => p.slug === slug);
+    if (page) openEditor(pageSection(page));
+}
+/* Keeps a change in the preview and in this browser's draft. */
+async function keepChange(message) {
+    content.updatedAt = Date.now();
+    dirty = true;
+    const used = JSON.stringify(content);
+    waiting = Object.keys(photos).filter((p) => used.includes(p) && !published.has(p));
+    refresh();
+    listPages();
+    showStatus();
+    try { await saveDraft(); toast(message); } catch (err) { toast('Shown in the preview, but this browser could not store the draft. Publish before closing this page.'); }
+}
+/* Runs a change on every web address in the content. */
+function eachAddress(node, run) {
+    if (!node || typeof node !== 'object') return;
+    Object.entries(node).forEach(([k, v]) => { if ((k === 'url' || k === 'link') && typeof v === 'string') run(node, k); else eachAddress(v, run); });
+}
+async function deletePage(slug) {
+    const page = content.pages.find((p) => p.slug === slug), address = PAGE_ADDRESS + slug;
+    let links = 0;
+    eachAddress(content, (n, k) => { if (n[k] === address) links++; });
+    if (!await ask('Delete “' + page.title + '”?', 'The page and its content will be removed.' + (links ? ' ' + links + (links === 1 ? ' web address opens' : ' web addresses open') + ' this page and will become empty.' : ''), [['Keep page', null], ['Delete page', true, true]])) return;
+    eachAddress(content, (n, k) => { if (n[k] === address) n[k] = ''; });
+    content.pages = content.pages.filter((p) => p.slug !== slug);
+    $('editor').close();
+    await keepChange('Page deleted from the draft.');
+    show(null);
+}
+
 function openEditor(section) {
     const box = $('editor');
     if (box.open || !content) return;
-    const data = copy(content[section.id]), before = JSON.stringify(data);
+    newPages = [];
+    const source = () => section.page ? content.pages.find((p) => p.slug === section.page) : content[section.id];
+    const data = copy(source()), before = JSON.stringify(data);
     const changed = () => JSON.stringify(data) !== before;
     const close = async () => {
         if (changed() && !await ask('Close without saving?', 'Your changes in this section will be lost.', [['Keep editing', null], ['Close without saving', true, true]])) return;
@@ -408,24 +581,24 @@ function openEditor(section) {
     const form = make('form', { noValidate: true },
         make('div', { className: 'ed-head' }, make('h2', { id: 'editorTitle', textContent: section.name }), make('button', { type: 'button', textContent: 'Close', onclick: close })),
         make('div', { className: 'ed-body' }, ...section.fields.map((f) => fieldView(f, data))),
-        make('div', { className: 'ed-foot' }, make('button', { type: 'button', textContent: 'Cancel', onclick: close }), make('button', { className: 'main', textContent: 'Save' })));
+        make('div', { className: 'ed-foot' }, section.page ? make('button', { type: 'button', className: 'left', textContent: 'Delete page', onclick: () => deletePage(section.page) }) : null, make('button', { type: 'button', textContent: 'Cancel', onclick: close }), make('button', { className: 'main', textContent: 'Save' })));
     form.onsubmit = async (e) => {
         e.preventDefault();
+        /* A new name in the menu, top bar or Quick Links gets its own page by itself. */
+        if (SHARED.includes(section.id)) section.fields.filter((f) => f.type === 'sheet').forEach((f) => fillAddresses(data[f.key], 'url', true));
         const problem = check(section, data);
         if (problem) { toast(problem); return; }
         if (changed()) {
-            content[section.id] = data;
-            content.updatedAt = Date.now();
-            dirty = true;
-            const used = JSON.stringify(content);
-            waiting = Object.keys(photos).filter((p) => used.includes(p) && !published.has(p));
-            refresh();
-            showStatus();
-            try { await saveDraft(); toast('Saved as a draft. Choose “Publish to website” when you are ready.'); } catch (err) { toast('Shown in the preview, but this browser could not store the draft. Publish before closing this page.'); }
+            const added = newPages.filter((p) => JSON.stringify(data).includes(PAGE_ADDRESS + p.slug));
+            if (section.page) Object.assign(source(), data); else content[section.id] = data;
+            content.pages.push(...added);
+            box.close();
+            await keepChange('Saved as a draft.' + (added.length ? ' ' + added.length + (added.length === 1 ? ' new page is' : ' new pages are') + ' in the Pages list.' : '') + ' Choose “Publish to website” when you are ready.');
+            return;
         }
         box.close();
     };
-    box.classList.toggle('wide', section.fields.some((f) => f.type === 'sheet' || f.type === 'photos'));
+    box.classList.toggle('wide', section.fields.some((f) => ['sheet', 'photos', 'blocks'].includes(f.type)));
     box.oncancel = (e) => { e.preventDefault(); close(); };
     box.replaceChildren(form);
     box.showModal();
@@ -511,11 +684,25 @@ $('discard').onclick = async () => {
     await store('readwrite', (s) => s.delete('current'));
     location.reload();
 };
+const SHARED = ['topbar', 'header', 'footer'];
 $('sections').append(...SECTIONS.map((s) => make('li', {}, make('button', { type: 'button', textContent: s.name, onclick: () => {
-    const node = preview.contentDocument.querySelectorAll(s.at[0])[s.at[1] || 0];
-    if (node) node.scrollIntoView({ block: 'center' });
-    openEditor(s);
+    if (!content) return;
+    show(SHARED.includes(s.id) ? current : null, () => {
+        const node = preview.contentDocument.querySelectorAll(s.at[0])[s.at[1] || 0];
+        if (node) node.scrollIntoView({ block: 'center' });
+        openEditor(s);
+    });
 } }))));
+$('addPage').disabled = true;
+$('addPage').onclick = async () => {
+    const name = make('input', { id: 'pageName' });
+    const ok = await ask('Add new page', [make('label', { htmlFor: 'pageName', textContent: 'Page name' }), name, make('p', { className: 'help', textContent: 'The page gets the same top bar, logo, menu and footer. Link to it from the menu or any web address with the “Page” button.' })], [['Cancel', null], ['Add page', true, true]]);
+    if (!ok) return;
+    if (!name.value.trim()) { toast('Please type a page name.'); return; }
+    const page = makePage(content.pages, name.value);
+    await keepChange('Page added to your draft.');
+    show(page.slug, () => openPage(page.slug));
+};
 
 (async function start() {
     if (!sessionStorage.getItem('unomAdmin')) return;
@@ -532,8 +719,11 @@ $('sections').append(...SECTIONS.map((s) => make('li', {}, make('button', { type
             ({ content, photos, waiting, dirty, base } = draft);
             Object.keys(photos).forEach((p) => { if (!waiting.includes(p)) published.add(p); });
         } else { content = live; base = live.updatedAt; }
-        preview.addEventListener('load', setUpPreview, { once: true });
-        preview.src = 'index.html?edit=1';
+        upgradeContent(content);
+        preview.addEventListener('load', setUpPreview);
+        current = undefined;
+        show(null);
+        $('addPage').disabled = false;
         showStatus();
     } catch (e) {
         $('status').textContent = 'The content could not load. Check that content.json is uploaded, then refresh this page.';

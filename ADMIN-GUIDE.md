@@ -19,6 +19,13 @@ The portal asks for this key the first time you publish.
 2. Edit it and choose **Save**. This is a draft that only you can see.
 3. Choose **Publish to website**. Visitors see it in about 1 to 2 minutes.
 
+## Pages
+Every page has the same top bar, logo, menu, footer and contact details. Only the middle part changes.
+- **Fill a page:** choose it under **Pages** on the left, then add Text, Photo, Photo gallery, Table, Links or PDF files.
+- **New page:** choose **Add new page**, or add a new name in **Logo and menu**, **Top bar** or **Footer and contact**. A name without an address gets its own page when you save.
+- **Link to a page:** use the **Page** button beside any web address. To open another website instead, paste its full address (https://...).
+- **Delete a page:** open it and choose **Delete page**.
+
 ## Excel sheets
 Type in the sheet, paste cells copied from Excel, or use **Download as Excel**, fill in the file and **Upload Excel file**.
 Keep the headings in the first row and save as `.xlsx`.
@@ -26,6 +33,7 @@ Photos pasted inside an Excel file are not read. Use the **Upload** button in th
 
 ## Files
 - `content.json`: all the website text and lists
+- `upgrade-content.js`: gives each empty menu address its own page
 - `site-content.js`: puts that content on the homepage
 - `login.html`, `admin.html`, `admin.css`, `admin.js`: the portal
 - `exceljs.min.js`: reads and writes Excel files (ExcelJS, MIT licence)

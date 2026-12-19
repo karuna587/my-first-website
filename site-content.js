@@ -4,7 +4,9 @@
     'use strict';
     const $ = (sel, root) => (root || document).querySelector(sel);
     const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
-    const editMode = new URLSearchParams(location.search).has('edit') && window.parent !== window;
+    const query = new URLSearchParams(location.search);
+    const editMode = query.has('edit') && window.parent !== window;
+    const pageSlug = query.get('page');
     let imageUrl = (path) => path;
 
     function el(tag, className, text) {
@@ -30,7 +32,7 @@
     }
     function setLink(a, url) {
         a.href = safeUrl(url) || '#';
-        if (/^https?:/i.test(a.getAttribute('href'))) { a.target = '_blank'; a.rel = 'noopener'; }
+        if (/^https?:/i.test(a.getAttribute('href')) && a.origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener'; }
         return a;
     }
     function makeLink(item) { return setLink(el('a', '', item.label), item.url); }
@@ -137,6 +139,92 @@
         setText('.logo-area p', c.header.subtitle);
         $('.nav-links').replaceChildren(...c.header.menu.map((m) => { const li = el('li'); li.append(makeLink(m)); return li; }));
 
+        setText('.brand-col .brand-title', c.footer.title);
+        setText('.brand-col .brand-subtitle', c.footer.subtitle);
+        $('.footer-links').replaceChildren(...c.footer.links.map((m) => { const li = el('li'); li.append(makeLink(m)); return li; }));
+        const contact = $$('.contact-info p');
+        const fill = (p, label, parts) => { p.replaceChildren(el('strong', '', label), el('br')); addLines(p, parts); };
+        fill(contact[0], 'Address:', c.footer.address.split('\n'));
+        fill(contact[1], 'Contact Detail:', [c.footer.phone]);
+        const mail = el('a', '', c.footer.email);
+        mail.href = 'mailto:' + c.footer.email;
+        fill(contact[2], 'Email ID:', [mail]);
+        const map = $('.footer-map-container iframe');
+        if (/^https:\/\/www\.google\.com\/maps\//.test(c.footer.mapUrl) && map.getAttribute('src') !== c.footer.mapUrl) map.src = c.footer.mapUrl;
+
+        if (pageSlug !== null) showPage(c); else showHome(c);
+    }
+
+    /* ---------- Pages made in the admin portal ---------- */
+    function pageBlock(b) {
+        const box = el('section', 'page-block');
+        if (b.heading) box.append(el('h2', '', b.heading));
+        const figure = (path, caption) => {
+            const f = el('figure');
+            f.append(cardImage(path, caption || ''));
+            if (caption) f.append(el('figcaption', '', caption));
+            return f;
+        };
+        if (b.type === 'text') (b.text || '').split(/\n\s*\n/).filter((t) => t.trim()).forEach((t) => box.append(el('p', '', t.trim())));
+        if (b.type === 'photo' && b.image) box.append(figure(b.image, b.caption));
+        if (b.type === 'gallery') {
+            const grid = el('div', 'page-gallery');
+            b.items.forEach((p) => {
+                const f = figure(p.image, p.name);
+                if (p.link) { const a = setLink(el('a'), p.link); a.append(f); grid.append(a); } else grid.append(f);
+            });
+            box.append(grid);
+        }
+        if (b.type === 'table' && b.rows.length) {
+            const wrap = el('div', 'page-table'), table = el('table'), head = el('thead'), body = el('tbody');
+            b.rows.forEach((row, i) => {
+                const tr = el('tr');
+                row.forEach((v) => tr.append(el(i ? 'td' : 'th', '', v)));
+                (i ? body : head).append(tr);
+            });
+            table.append(head, body);
+            wrap.append(table);
+            box.append(wrap);
+        }
+        if (b.type === 'links' || b.type === 'files') {
+            const list = el('ul', 'page-links');
+            b.items.forEach((item) => {
+                const li = el('li'), address = b.type === 'files' ? item.file && imageUrl(item.file) : item.url;
+                let a;
+                if (b.type === 'files' && address) { a = el('a'); a.href = address; a.target = '_blank'; a.rel = 'noopener'; } else a = address ? setLink(el('a'), address) : el('span');
+                a.textContent = item.label || (b.type === 'files' ? 'Open PDF' : item.url);
+                li.append(a);
+                list.append(li);
+            });
+            box.append(list);
+        }
+        return box;
+    }
+    function showPage(c) {
+        let main = $('#sitePage');
+        if (!main) {
+            /* Keep the top bar, logo, menu and footer; replace only the middle. */
+            const keep = ['.top-bar', '.main-header', '.site-footer'].map((s) => $(s));
+            Array.from(document.body.children).forEach((n) => { if (!keep.includes(n) && n.tagName !== 'SCRIPT') n.remove(); });
+            main = el('main', 'site-page');
+            main.id = 'sitePage';
+            $('.site-footer').before(main);
+        }
+        const page = c.pages.find((p) => p.slug === pageSlug), inner = el('div', 'site-page-inner');
+        inner.append(el('h1', '', page ? page.title : 'Page not found'));
+        if (page) page.blocks.forEach((b) => inner.append(pageBlock(b)));
+        else {
+            const p = el('p', '', 'This page is not available. '), a = el('a', '', 'Go to the home page');
+            a.href = 'index.html';
+            a.style.textDecoration = 'underline';
+            p.append(a);
+            inner.append(p);
+        }
+        main.replaceChildren(inner);
+        document.title = (page ? page.title : 'Page not found') + ' - Chepauk Campus Library';
+    }
+
+    function showHome(c) {
         setImage('.hero-img', c.hero.image);
 
         ['catalog', 'onos', 'etd'].forEach((key, i) => {
@@ -233,23 +321,58 @@
             card.append(wrap);
             return card;
         });
-
-        setText('.brand-col .brand-title', c.footer.title);
-        setText('.brand-col .brand-subtitle', c.footer.subtitle);
-        $('.footer-links').replaceChildren(...c.footer.links.map((m) => { const li = el('li'); li.append(makeLink(m)); return li; }));
-        const contact = $$('.contact-info p');
-        const fill = (p, label, parts) => { p.replaceChildren(el('strong', '', label), el('br')); addLines(p, parts); };
-        fill(contact[0], 'Address:', c.footer.address.split('\n'));
-        fill(contact[1], 'Contact Detail:', [c.footer.phone]);
-        const mail = el('a', '', c.footer.email);
-        mail.href = 'mailto:' + c.footer.email;
-        fill(contact[2], 'Email ID:', [mail]);
-        const map = $('.footer-map-container iframe');
-        if (/^https:\/\/www\.google\.com\/maps\//.test(c.footer.mapUrl) && map.getAttribute('src') !== c.footer.mapUrl) map.src = c.footer.mapUrl;
     }
 
+    /* New Arrival: swipe (or drag with the mouse) left and right, without an end. */
+    function setUpSwipe() {
+        const area = $('.carousel-viewport'), track = $('#carouselTrack');
+        let pointer = null, startX = 0, shift = 0;
+        const pause = (seconds) => { window.arrivalsPausedUntil = Date.now() + seconds * 1000; };
+        const pitch = () => (track.children.length > 1 ? track.children[1].offsetLeft - track.children[0].offsetLeft : 0) || 80;
+        const step = (by) => { currentIndex = (currentIndex + by + arrivals.length) % arrivals.length; drawArrivals(); };
+        area.addEventListener('dragstart', (e) => e.preventDefault());
+        area.addEventListener('pointerdown', (e) => {
+            if (!arrivals.length || pointer !== null || e.button) return;
+            pointer = e.pointerId;
+            startX = e.clientX;
+            shift = 0;
+            area.setPointerCapture(pointer);
+            track.style.transition = 'none';
+            pause(60);
+        });
+        area.addEventListener('pointermove', (e) => {
+            if (e.pointerId !== pointer) return;
+            const size = pitch();
+            shift = e.clientX - startX;
+            while (Math.abs(shift) > size) {
+                const way = Math.sign(shift);
+                step(-way);
+                startX += way * size;
+                shift -= way * size;
+            }
+            track.style.transform = 'translateX(' + shift + 'px)';
+        });
+        const finish = (e) => {
+            if (e.pointerId !== pointer) return;
+            pointer = null;
+            const size = pitch();
+            if (e.type === 'pointerup' && Math.abs(shift) > Math.min(30, size / 3)) {
+                const way = Math.sign(shift);
+                step(-way);
+                track.style.transform = 'translateX(' + (shift - way * size) + 'px)';
+            }
+            track.getBoundingClientRect();
+            track.style.transition = 'transform 0.25s ease-out';
+            track.style.transform = 'translateX(0)';
+            pause(6);
+        };
+        area.addEventListener('pointerup', finish);
+        area.addEventListener('pointercancel', finish);
+    }
+    if (!editMode && pageSlug === null) setUpSwipe();
+
     const reveal = () => document.documentElement.classList.remove('content-loading');
-    window.SiteContent = { apply: (c, resolve) => { try { apply(c, resolve); } finally { reveal(); } } };
+    window.SiteContent = { apply: (c, resolve) => { try { apply(window.upgradeContent(c), resolve); } finally { reveal(); } } };
 
     if (!editMode) {
         fetch('content.json', { cache: 'no-cache' })
