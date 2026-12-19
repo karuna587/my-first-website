@@ -1,0 +1,134 @@
+{
+ "id": "mxun1d0tvq73",
+ "checkedAt": "2026-12-19T16:35:26.660Z",
+ "results": {
+  "https://www.science.org/journal/science": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://dl.acm.org/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://arc.aiaa.org/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://pubs.aip.org/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://pubs.acs.org/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://www.ams.org/journals": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://journals.asm.org/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://journals.aps.org/browse.html": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://ascelibrary.org/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://www.annualreviews.org/content/publications": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://asmedigitalcollection.asme.org/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://journals.bmj.com/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://www.sciencedirect.com/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://www.emerald.com/insight/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://www.emerald.com/journals": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://www.cshlpress.com/": {
+   "s": "ok",
+   "note": ""
+  },
+  "https://www.cambridge.org/core": {
+   "s": "ok",
+   "note": ""
+  },
+  "https://iopscience.iop.org/journalList": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://academic.oup.com/journals/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://pubs.rsc.org/pages/journals-browse": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://journals.sagepub.com/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://muse.jhu.edu/": {
+   "s": "ok",
+   "note": ""
+  },
+  "https://www.tandfonline.com/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://onlinelibrary.wiley.com/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://link.springer.com/": {
+   "s": "ok",
+   "note": ""
+  },
+  "https://benthamscience.com/": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://www.worldscientific.com/page/wsjournals": {
+   "s": "ok",
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
+  },
+  "https://ieeexplore.ieee.org/": {
+   "s": "ok",
+   "note": ""
+  },
+  "https://www.thieme-connect.com/products/all/home.html": {
+   "s": "ok",
+   "note": ""
+  },
+  "https://oce.ovid.com/": {
+   "s": "ok",
+   "note": "Now opens login.wolterskluwer.com"
+  },
+  "https://www.spiedigitallibrary.org/": {
+   "s": "ok",
+   "note": ""
+  },
+  "https://indianjournals.com/": {
+   "s": "ok",
+   "note": ""
+  }
+ }
+}
