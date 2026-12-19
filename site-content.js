@@ -179,19 +179,22 @@
         /* The headings inside a menu page come first, in the order they were added. */
         groups.forEach((g) => {
             const page = c.pages.find((p) => g.row.url === window.PAGE_ADDRESS + p.slug);
-            if (page) g.subs = window.pageTopics(page).topics.map((t) => ({ label: t.title, url: t.address })).concat(g.subs);
+            const split = page ? window.pageTopics(page) : { intro: [], topics: [] };
+            g.subs = split.topics.map((t) => ({ label: t.title, url: t.address })).concat(g.subs);
+            /* A name with a list only opens the list. If it also has content or an address
+               of its own, that is added as the first item so people can still reach it. */
+            const own = page ? split.intro.length : g.row.url && g.row.url !== '#';
+            if (g.subs.length && own) g.subs.unshift({ label: g.row.label, url: g.row.url });
         });
         $('.nav-links').replaceChildren(...groups.map((g) => {
             const li = el('li');
-            li.append(makeLink(g.row));
-            if (!g.subs.length) return li;
-            const arrow = el('button', 'menu-arrow'), list = el('ul', 'submenu');
+            if (!g.subs.length) { li.append(makeLink(g.row)); return li; }
+            const arrow = el('button', 'menu-arrow', g.row.label), list = el('ul', 'submenu');
             arrow.type = 'button';
-            arrow.setAttribute('aria-label', 'Show more under ' + g.row.label);
             arrow.setAttribute('aria-expanded', 'false');
             g.subs.forEach((s) => { const item = el('li'); item.append(makeLink(s)); list.append(item); });
             li.append(arrow, list);
-            /* Mouse: open on hover. Touch and keyboard: use the arrow. */
+            /* Mouse: open on hover. Touch and keyboard: press the name. */
             li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') openMenu(li); });
             li.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') closeMenus(); });
             let byMouse = false;
@@ -315,7 +318,7 @@
         const title = topic ? topic.title : page ? page.title : 'Page not found';
         if (topic) {
             const path = el('p', 'page-path');
-            path.append(makeLink({ label: page.title, url: window.PAGE_ADDRESS + page.slug }), ' / ' + topic.title);
+            path.textContent = page.title + ' / ' + topic.title;
             inner.append(path);
         }
         inner.append(el('h1', '', title));
@@ -370,13 +373,17 @@
         setText('.research-metrics-bg h2', c.research.heading);
         setText('.research-metrics-bg .subtitle', c.research.subtitle);
         if (editMode) animated = true;
-        const r = c.research;
-        [r.scopusPublications, r.scopusCitations, r.scopusHIndex, r.wosPublications, r.wosCitations, r.wosHIndex].forEach((value, i) => {
-            const n = parseInt(String(value).replace(/[^0-9]/g, ''), 10) || 0;
-            const counter = $$('.counter')[i];
-            counter.dataset.target = n;
-            if (animated) counter.textContent = n.toLocaleString();
+        const r = c.research, whole = (v) => parseInt(String(v).replace(/[^0-9]/g, ''), 10) || 0;
+        [[r.scopusPublications, r.wosPublications], [r.scopusCitations, r.wosCitations], [r.scopusHIndex, r.wosHIndex]].forEach((pair, i) => {
+            const values = pair.map(whole), top = Math.max(...values, 1);
+            $$('.compare-row', $$('.compare-item')[i]).forEach((row, n) => {
+                const counter = $('.counter', row);
+                counter.dataset.target = values[n];
+                if (animated) counter.textContent = values[n].toLocaleString();
+                $('.compare-bar', row).style.setProperty('--share', values[n] / top * 100 + '%');
+            });
         });
+        if (animated) $('#researchSection').classList.add('grown');
 
         const banners = $$('.duo-banner');
         banners[0].textContent = c.papers.heading;

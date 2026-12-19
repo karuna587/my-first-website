@@ -34,7 +34,7 @@ Every page has the same top bar, logo, menu, footer and contact details. Only th
 A part without a heading stays on the same page as the part above it.
 
 To put any other page in a list, open **Logo and menu** and choose **Add under** beside a menu name. Type the name and choose **Save**; its page is created for you.
-On a computer the list opens when the mouse is over the menu name. On a phone, tap the small arrow.
+On a computer the list opens when the mouse is over the menu name. On a phone, tap the menu name. A menu name with a list only opens the list; the names inside it open the pages.
 
 ## Main photos
 Open **Main photos** and upload one or more. With two or more, each stays for 4 seconds and then the next slides in. Use the arrows to change the order.
