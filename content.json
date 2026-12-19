@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1797657048741,
+  "updatedAt": 1797657525798,
   "topbar": {
     "hoursLabel": "Opening Hours:",
     "hours": "Mon - Fri: 8:30 AM - 5:30 PM",
@@ -56,13 +56,13 @@
     "tabs": [
       {
         "tab": "Library Catalog",
-        "placeholder": "Search Library Catalog...",
+        "placeholder": "Search Library Catalog..",
         "options": "Keyword, Title, Author, Subject, ISBN, Series, Call No., Acc No."
       },
       {
         "tab": "ONOS",
         "placeholder": "Search ONOS Database...",
-        "options": "Article Title, Keyword, Journal Title, Author, Subject, ISSN/ISBN"
+        "options": "Keyword, Article Title, Journal Title, Author, Subject, ISSN/ISBN"
       },
       {
         "tab": "ETD (Theses)",
