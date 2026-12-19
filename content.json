@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1797655818662,
+  "updatedAt": 1797657048741,
   "topbar": {
     "hoursLabel": "Opening Hours:",
     "hours": "Mon - Fri: 8:30 AM - 5:30 PM",
@@ -74,50 +74,12 @@
   "events": {
     "heading": "Upcoming Events",
     "emptyText": "Upcoming News & Blogs will be updated soon",
-    "items": [
-      {
-        "date": "2026-12-19",
-        "title": "library orienation",
-        "description": " fresfvgfddffresfvgfddfresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddfffresfvgfddffresfvgfddffresfvgfddffresfvgfddf",
-        "link": ""
-      },
-      {
-        "date": "2026-12-18",
-        "title": "library exbition",
-        "description": "fresfvgfddffresfvgfddfresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddfffresfvgfddffresfvgfddffresfvgfddffresfvgfddf",
-        "link": ""
-      },
-      {
-        "date": "2026-12-17",
-        "title": "Book week",
-        "description": "fresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddf",
-        "link": ""
-      }
-    ]
+    "items": []
   },
   "news": {
     "heading": "News & Announcements",
     "emptyText": "Latest library circulars and announcements will appear here.",
-    "items": [
-      {
-        "date": "2026-12-19",
-        "title": "Library orienation",
-        "description": "fresfvgfddf fresfvgfddf fresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddf",
-        "link": ""
-      },
-      {
-        "date": "2026-12-18",
-        "title": "Book Execption",
-        "description": "fresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddf",
-        "link": ""
-      },
-      {
-        "date": "2026-12-17",
-        "title": "Library week",
-        "description": "fresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddffresfvgfddf",
-        "link": ""
-      }
-    ]
+    "items": []
   },
   "arrivals": {
     "heading": "New Arrival",
