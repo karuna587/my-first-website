@@ -142,6 +142,7 @@ function setUpPreview() {
         chip.style.left = Math.max(r.left, 0) + 'px';
     });
     doc.addEventListener('click', (e) => {
+        if (e.target.closest('.db-switch')) return; // the switch works in the preview
         e.preventDefault();
         e.stopPropagation();
         const hit = find(e.target);

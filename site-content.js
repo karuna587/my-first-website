@@ -379,7 +379,6 @@
             counter.dataset.target = n;
             if (animated) counter.textContent = n.toLocaleString();
         });
-        if (animated) $('#researchSection').classList.add('grown');
 
         const banners = $$('.duo-banner');
         banners[0].textContent = c.papers.heading;

@@ -410,45 +410,25 @@
             color: #475569;
             margin-bottom: 2.5rem;
         }
-        .badge-groups { display: grid; grid-template-columns: 1fr 1fr; max-width: 1140px; margin: 0 auto; }
-        .badge-group { --tone: #1d6fa5; padding: 0 1rem; }
-        .badge-group.wos { --tone: var(--terracotta); border-left: 1px solid var(--border-color); }
-        .badge-group h3 { font-size: 1.3rem; font-weight: 700; color: var(--tone); margin-bottom: 1.25rem; }
-        .badges { display: flex; align-items: center; justify-content: center; gap: 1rem; }
-        .badge {
-            width: 130px; height: 130px; flex-shrink: 0;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            border-radius: 50%; border: 3px solid var(--tone); background: #ffffff; color: var(--text-dark);
-            opacity: 0; transform: scale(0.6);
-            transition: opacity 0.5s ease-out, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .badge.main { order: 2; width: 194px; height: 194px; background: var(--tone); color: #ffffff; box-shadow: 0 0 0 7px #ffffff, 0 10px 26px rgba(15, 23, 42, 0.22); }
-        .badge.cites { order: 1; transition-delay: 0.2s; }
-        .badge.hindex { order: 3; transition-delay: 0.35s; }
-        .grown .badge { opacity: 1; transform: none; }
-        .badge svg { width: 22px; height: 22px; fill: none; stroke: var(--tone); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-        .badge.main svg { width: 34px; height: 34px; stroke: #ffffff; }
-        .badge .number { font-size: 1.45rem; font-weight: 800; line-height: 1.3; }
-        .badge.main .number { font-size: 2.6rem; line-height: 1.2; }
-        .badge .label { font-size: 0.88rem; font-weight: 600; color: #475569; line-height: 1.2; }
-        .badge.main .label { font-size: 1rem; color: #ffffff; }
-        @media (max-width: 1140px) {
-            .badge-groups { grid-template-columns: 1fr; }
-            .badge-group { padding: 0; }
-            .badge-group.wos { border-left: 0; margin-top: 2.75rem; }
-        }
+        .db-switch { display: inline-flex; background: #dbe4ed; border-radius: 40px; padding: 5px; margin-bottom: 2rem; }
+        .db-switch button { border: 0; background: none; border-radius: 40px; padding: 0.7rem 2.1rem; font: inherit; font-size: 1.1rem; font-weight: 700; color: #334155; cursor: pointer; transition: background-color 0.25s, color 0.25s; }
+        .db-switch button:hover { color: var(--primary-blue); }
+        .db-switch button[aria-pressed="true"] { background: #1d6fa5; color: #ffffff; }
+        .db-switch button[data-db="wos"][aria-pressed="true"] { background: var(--terracotta); }
+        .db-switch button:focus-visible { outline: 3px solid var(--gold-amber); outline-offset: 2px; }
+        .db-numbers { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 980px; margin: 0 auto; color: #1d6fa5; animation: db-show 0.35s ease-out; }
+        .db-numbers.wos { color: var(--terracotta); }
+        .db-numbers[hidden] { display: none; }
+        .db-numbers .number { display: block; font-size: 4.1rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+        .db-numbers .label { font-size: 1.1rem; color: #475569; }
+        @keyframes db-show { from { opacity: 0; transform: translateY(10px); } }
+        @media (max-width: 900px) { .db-numbers .number { font-size: 3rem; } }
         @media (max-width: 550px) {
-            .badges { gap: 0.6rem; }
-            .badge { width: 25vw; height: 25vw; }
-            .badge.main { width: 35vw; height: 35vw; box-shadow: 0 0 0 4px #ffffff, 0 8px 20px rgba(15, 23, 42, 0.22); }
-            .badge svg { width: 18px; height: 18px; }
-            .badge.main svg { width: 26px; height: 26px; }
-            .badge .number { font-size: 1.1rem; }
-            .badge.main .number { font-size: 1.75rem; }
-            .badge .label { font-size: 0.78rem; }
-            .badge.main .label { font-size: 0.86rem; }
+            .db-switch button { padding: 0.65rem 1.25rem; font-size: 1rem; }
+            .db-numbers .number { font-size: 1.95rem; }
+            .db-numbers .label { font-size: 0.92rem; }
         }
-        @media (prefers-reduced-motion: reduce) { .badge { transition: none; } }
+        @media (prefers-reduced-motion: reduce) { .db-numbers { animation: none; } }
 
         /* -------------------------------------------------------------
            6b. 50/50 SPLIT CONTINUOUS SLIDING AREA
@@ -1273,23 +1253,19 @@
         <h2 class="site-section-title">University of Madras Research Publications</h2>
         <p class="subtitle">Research Publications Covered in Scopus and Web of Science Databases</p>
         
-        <div class="badge-groups">
-            <div class="badge-group scopus">
-                <h3>Scopus</h3>
-                <div class="badges">
-                    <div class="badge main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg><span class="number counter" data-target="2538">0</span><span class="label">Publications</span></div>
-                    <div class="badge cites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6H4v7h6V6zM10 13c0 3-2 5-5 5M20 6h-6v7h6V6zM20 13c0 3-2 5-5 5"/></svg><span class="number counter" data-target="27958">0</span><span class="label">Citations</span></div>
-                    <div class="badge hindex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg><span class="number counter" data-target="67">0</span><span class="label">h-index</span></div>
-                </div>
-            </div>
-            <div class="badge-group wos">
-                <h3>Web of Science</h3>
-                <div class="badges">
-                    <div class="badge main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg><span class="number counter" data-target="1219">0</span><span class="label">Publications</span></div>
-                    <div class="badge cites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6H4v7h6V6zM10 13c0 3-2 5-5 5M20 6h-6v7h6V6zM20 13c0 3-2 5-5 5"/></svg><span class="number counter" data-target="16164">0</span><span class="label">Citations</span></div>
-                    <div class="badge hindex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg><span class="number counter" data-target="55">0</span><span class="label">h-index</span></div>
-                </div>
-            </div>
+        <div class="db-switch" role="group" aria-label="Choose a database">
+            <button type="button" data-db="scopus" aria-pressed="true">Scopus</button>
+            <button type="button" data-db="wos" aria-pressed="false">Web of Science</button>
+        </div>
+        <div class="db-numbers scopus">
+            <div><span class="number counter" data-target="2538">0</span><span class="label">Publications</span></div>
+            <div><span class="number counter" data-target="27958">0</span><span class="label">Citations</span></div>
+            <div><span class="number counter" data-target="67">0</span><span class="label">h-index</span></div>
+        </div>
+        <div class="db-numbers wos" hidden>
+            <div><span class="number counter" data-target="1219">0</span><span class="label">Publications</span></div>
+            <div><span class="number counter" data-target="16164">0</span><span class="label">Citations</span></div>
+            <div><span class="number counter" data-target="55">0</span><span class="label">h-index</span></div>
         </div>
     </section>
 
@@ -1781,6 +1757,14 @@
 
         renderCarousel();
 
+        /* Scopus / Web of Science switch */
+        document.querySelectorAll('.db-switch button').forEach((button) => {
+            button.addEventListener('click', () => {
+                document.querySelectorAll('.db-switch button').forEach((b) => b.setAttribute('aria-pressed', b === button));
+                document.querySelectorAll('.db-numbers').forEach((n) => { n.hidden = !n.classList.contains(button.dataset.db); });
+            });
+        });
+
         function animateCounters() {
             const counters = document.querySelectorAll('.counter');
             const duration = 3000;
@@ -1813,7 +1797,6 @@
             entries.forEach(entry => {
                 if (entry.isIntersecting && !animated) {
                     animateCounters();
-                    researchSection.classList.add('grown');
                     animated = true;
                 }
             });
@@ -1843,7 +1826,7 @@
         }
     </script>
     <!-- Loads the text and photos saved from the admin portal (content.json) -->
-    <script src="upgrade-content.js?v=6"></script>
-    <script src="site-content.js?v=6"></script>
+    <script src="upgrade-content.js?v=7"></script>
+    <script src="site-content.js?v=7"></script>
 </body>
 </html>
