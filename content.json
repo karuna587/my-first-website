@@ -1,24 +1,24 @@
 {
-  "updatedAt": 1797657525798,
+  "updatedAt": 1797684128681,
   "topbar": {
     "hoursLabel": "Opening Hours:",
     "hours": "Mon - Fri: 8:30 AM - 5:30 PM",
     "links": [
       {
         "label": "Old Website",
-        "url": "#"
+        "url": "index.html?page=old-website"
       },
       {
         "label": "IRINS",
-        "url": "#"
+        "url": "index.html?page=irins"
       },
       {
         "label": "DrillBit",
-        "url": "#"
+        "url": "index.html?page=drillbit"
       },
       {
         "label": "Remote Access",
-        "url": "#"
+        "url": "index.html?page=remote-access"
       }
     ]
   },
@@ -29,28 +29,34 @@
     "menu": [
       {
         "label": "Home",
-        "url": "#"
+        "url": "index.html"
       },
       {
         "label": "About Us",
-        "url": "#"
+        "url": "index.html?page=about-us"
       },
       {
         "label": "Resources",
-        "url": "#"
+        "url": "index.html?page=resources"
       },
       {
         "label": "Services",
-        "url": "#"
+        "url": "index.html?page=services"
       },
       {
         "label": "Contact Us",
-        "url": "#"
+        "url": "index.html?page=contact-us"
       }
     ]
   },
   "hero": {
-    "image": "Universityimg.png"
+    "images": [
+      {
+        "name": "University of Madras Campus Building",
+        "image": "Universityimg.png",
+        "link": ""
+      }
+    ]
   },
   "search": {
     "tabs": [
@@ -74,12 +80,38 @@
   "events": {
     "heading": "Upcoming Events",
     "emptyText": "Upcoming News & Blogs will be updated soon",
-    "items": []
+    "items": [
+      {
+        "date": "2026-12-25",
+        "title": "Library Orientation",
+        "description": "All department students hearfully welciomeing Library orientation - by Library of university madras.",
+        "link": ""
+      },
+      {
+        "date": "2026-12-31",
+        "title": "Book Fair",
+        "description": "All students participate book vendor showcase books all kind of genre",
+        "link": ""
+      }
+    ]
   },
   "news": {
     "heading": "News & Announcements",
     "emptyText": "Latest library circulars and announcements will appear here.",
-    "items": []
+    "items": [
+      {
+        "date": "2027-01-15",
+        "title": "Pongal Celebrartion  ",
+        "description": "Library conduct program and celebrate pongal.",
+        "link": ""
+      },
+      {
+        "date": "2027-02-10",
+        "title": "Book Love week",
+        "description": "Knowlegeable person always better place seek if you part of book week week you also better compare yesterday",
+        "link": ""
+      }
+    ]
   },
   "arrivals": {
     "heading": "New Arrival",
@@ -493,20 +525,72 @@
     "links": [
       {
         "label": "Photo Gallery",
-        "url": "#"
+        "url": "index.html?page=photo-gallery"
       },
       {
         "label": "Feedback",
-        "url": "#"
+        "url": "index.html?page=feedback"
       },
       {
         "label": "Contact Us",
-        "url": "#"
+        "url": "index.html?page=contact-us"
       }
     ],
     "address": "Chepauk, Chennai – 600005,\nTamil Nadu, India.",
     "phone": "044 25399476",
     "email": "unomlibrary@gmail.com",
     "mapUrl": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3886.5117671585067!2d80.28085237381198!3d13.06671951278826!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a5268a416e81ddf%3A0x7f8afecf5db5e1c0!2sMadras%20University%20Library!5e1!3m2!1sen!2sin!4v1788431221564!5m2!1sen!2sin"
-  }
+  },
+  "pages": [
+    {
+      "slug": "about-us",
+      "title": "About Us",
+      "blocks": []
+    },
+    {
+      "slug": "resources",
+      "title": "Resources",
+      "blocks": []
+    },
+    {
+      "slug": "services",
+      "title": "Services",
+      "blocks": []
+    },
+    {
+      "slug": "contact-us",
+      "title": "Contact Us",
+      "blocks": []
+    },
+    {
+      "slug": "old-website",
+      "title": "Old Website",
+      "blocks": []
+    },
+    {
+      "slug": "irins",
+      "title": "IRINS",
+      "blocks": []
+    },
+    {
+      "slug": "drillbit",
+      "title": "DrillBit",
+      "blocks": []
+    },
+    {
+      "slug": "remote-access",
+      "title": "Remote Access",
+      "blocks": []
+    },
+    {
+      "slug": "photo-gallery",
+      "title": "Photo Gallery",
+      "blocks": []
+    },
+    {
+      "slug": "feedback",
+      "title": "Feedback",
+      "blocks": []
+    }
+  ]
 }
