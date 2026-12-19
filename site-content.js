@@ -373,15 +373,11 @@
         setText('.research-metrics-bg h2', c.research.heading);
         setText('.research-metrics-bg .subtitle', c.research.subtitle);
         if (editMode) animated = true;
-        const r = c.research, whole = (v) => parseInt(String(v).replace(/[^0-9]/g, ''), 10) || 0;
-        [[r.scopusPublications, r.wosPublications], [r.scopusCitations, r.wosCitations], [r.scopusHIndex, r.wosHIndex]].forEach((pair, i) => {
-            const values = pair.map(whole), top = Math.max(...values, 1);
-            $$('.compare-row', $$('.compare-item')[i]).forEach((row, n) => {
-                const counter = $('.counter', row);
-                counter.dataset.target = values[n];
-                if (animated) counter.textContent = values[n].toLocaleString();
-                $('.compare-bar', row).style.setProperty('--share', values[n] / top * 100 + '%');
-            });
+        const r = c.research;
+        [r.scopusPublications, r.scopusCitations, r.scopusHIndex, r.wosPublications, r.wosCitations, r.wosHIndex].forEach((value, i) => {
+            const n = parseInt(String(value).replace(/[^0-9]/g, ''), 10) || 0, counter = $$('.counter')[i];
+            counter.dataset.target = n;
+            if (animated) counter.textContent = n.toLocaleString();
         });
         if (animated) $('#researchSection').classList.add('grown');
 
