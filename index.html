@@ -1726,11 +1726,24 @@
                 : /author/.test(name) ? 'Author' : /subject/.test(name) ? 'Subject' : 'AllFields';
             return 'https://ds.inflibnet.ac.in/onos/Search/Results?' + new URLSearchParams({ lookfor: words, type });
         }
-        /* Shodhganga. Researcher and Supervisor names use the general search, because
-           Shodhganga's own name filter does not find them. */
+        /* Shodhganga. Title, Researcher and Supervisor look only in that field, and every
+           word must be there. Keyword looks everywhere. */
         function shodhgangaAddress(words, filter) {
-            const params = /title/i.test(filter) ? { query: '', filtername: 'title', filtertype: 'contains', filterquery: words } : { query: words };
-            return 'https://shodhganga.inflibnet.ac.in/simple-search?' + new URLSearchParams(params) + '#main-content';
+            const params = new URLSearchParams({ query: words });
+            const field = /title/i.test(filter) ? 'title' : /researcher|author|scholar/i.test(filter) ? 'dc.creator.researcher'
+                : /supervisor|guide/i.test(filter) ? 'dc.contributor.guide' : '';
+            if (field) {
+                const all = words.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+                /* Small words in titles, and initials or "Dr" in names, are written in many ways, so they are not required. */
+                const skip = field === 'title' ? /^(a|an|and|the|of|in|on|for|to|by|with|from|at|as|or|is)$/i : /^(.|dr|prof|mr|mrs|ms)$/iu;
+                const main = all.filter((w) => !skip.test(w));
+                (main.length ? main : all).slice(0, 8).forEach((word, n) => {
+                    params.append('filter_field_' + (n + 1), field);
+                    params.append('filter_type_' + (n + 1), 'contains');
+                    params.append('filter_value_' + (n + 1), word);
+                });
+            }
+            return 'https://shodhganga.inflibnet.ac.in/simple-search?' + params + '#main-content';
         }
         function closeResults() {
             const box = document.getElementById('searchResults');
@@ -1771,7 +1784,7 @@
             if (!words) { input.focus(); showResults('Please type a word to search.'); return; }
             const chosen = document.querySelector('input[name="searchFilter"]:checked'), filter = chosen ? chosen.value : '';
             if (searchType === 'etd') {
-                showResults('Shodhganga results for “' + words + '”. They can take a few seconds to appear.', shodhgangaAddress(words, filter), 'Open in new tab', true);
+                showResults('Shodhganga results for “' + words + '”' + (filter ? ' in ' + filter : '') + '. They can take a few seconds to appear.', shodhgangaAddress(words, filter), 'Open in new tab', true);
             } else if (searchType === 'onos') {
                 const address = onosAddress(words, filter);
                 window.open(address, '_blank', 'noopener');
