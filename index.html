@@ -697,7 +697,10 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 12px;
+            flex-direction: column;
+            gap: 8px;
+            text-align: center;
+            padding: 8px 10px;
             box-sizing: border-box;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -708,22 +711,9 @@
             box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
             border-color: #cbd5e0;
         }
-        .publisher-logo-box {
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #f8fafc;
-            border-radius: 8px;
-            padding: 10px;
-            box-sizing: border-box;
-        }
-        .publisher-logo-box img {
-            max-width: 95%;
-            max-height: 95%;
-            object-fit: contain;
-        }
+        .publisher-logo { width: 141px; height: 102px; flex-shrink: 0; background: url("publisher-logos.webp") no-repeat; background-size: 800% 400%; }
+        .publisher-photo { max-width: 180px; height: 102px; object-fit: contain; }
+        .publisher-name { font-size: 0.88rem; font-weight: 600; line-height: 1.22; color: var(--text-dark); }
 
         /* -------------------------------------------------------------
            9. Dr. S.R. Ranganathan Section
@@ -1116,6 +1106,19 @@
         .search-results iframe { display: block; width: 100%; height: 720px; border: 0; border-top: 1px solid var(--border-color); background: #ffffff; }
         @media (max-width: 550px) { .search-results iframe { height: 560px; } .results-head { padding: 0.9rem 1rem; } }
 
+        /* ONOS journal list under the search box */
+        .journal-box { border-top: 1px solid var(--border-color); padding: 0.9rem 1.5rem; }
+        .journal-box > p { font-size: 0.95rem; }
+        .journal-list { list-style: none; max-height: 400px; overflow-y: auto; margin-top: 0.4rem; }
+        .journal-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.75rem; padding: 0.65rem 0; border-bottom: 1px solid #e2e8f0; }
+        .journal-list li:last-child { border-bottom: 0; }
+        .journal-list div { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+        .journal-list strong { display: block; color: var(--primary-blue); font-size: 0.98rem; line-height: 1.35; }
+        .journal-list span { font-size: 0.88rem; color: #475569; }
+        .journal-list a, .journal-box button { font: inherit; font-size: 0.9rem; font-weight: 600; padding: 0.4rem 0.85rem; border-radius: 6px; border: 1px solid var(--primary-blue); background: #ffffff; color: var(--primary-blue); cursor: pointer; }
+        .journal-list a.open { background: var(--primary-blue); color: #ffffff; }
+        @media (max-width: 550px) { .journal-box { padding: 0.9rem 1rem; } }
+
         /* Main photo slideshow */
         .hero-section .hero-slide { position: absolute; top: 0; left: 0; }
 
@@ -1448,69 +1451,37 @@
         <div class="publisher-carousel-container">
             <div class="publisher-carousel-track">
                 
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="01.PNG" alt="AAAS Science" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="02.PNG" alt="ACM Digital Library" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="03.PNG" alt="ACS" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="04.PNG" alt="AIAA" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="05.PNG" alt="AIP Publishing" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="06.PNG" alt="AMS" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="07.PNG" alt="APS" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="08.PNG" alt="ASM" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="09.PNG" alt="Annual Reviews" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="10.PNG" alt="ASCE" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="11.PNG" alt="ASME" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="12.PNG" alt="Bentham Science" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="13.PNG" alt="BMJ" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="14.PNG" alt="Cambridge" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="15.PNG" alt="CSH Press" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="16.PNG" alt="Elsevier" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="17.PNG" alt="Emerald" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="18.PNG" alt="ICE" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="19.PNG" alt="IEEE" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="20.PNG" alt="IndianJournals" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="21.PNG" alt="IOPscience" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="23.PNG" alt="Oxford Academic" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="24.PNG" alt="Project MUSE" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="25.PNG" alt="RSC" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="26.PNG" alt="Sage Journals" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="27.PNG" alt="SPIE" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="28.PNG" alt="Springer Nature" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="29.PNG" alt="Taylor & Francis" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="30.PNG" alt="Thieme" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="31.PNG" alt="Wiley" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="32.PNG" alt="World Scientific" /></div></div>
-
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="01.PNG" alt="AAAS Science" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="02.PNG" alt="ACM Digital Library" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="03.PNG" alt="ACS" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="04.PNG" alt="AIAA" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="05.PNG" alt="AIP Publishing" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="06.PNG" alt="AMS" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="07.PNG" alt="APS" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="08.PNG" alt="ASM" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="09.PNG" alt="Annual Reviews" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="10.PNG" alt="ASCE" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="11.PNG" alt="ASME" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="12.PNG" alt="Bentham Science" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="13.PNG" alt="BMJ" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="14.PNG" alt="Cambridge" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="15.PNG" alt="CSH Press" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="16.PNG" alt="Elsevier" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="17.PNG" alt="Emerald" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="18.PNG" alt="ICE" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="19.PNG" alt="IEEE" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="20.PNG" alt="IndianJournals" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="21.PNG" alt="IOPscience" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="23.PNG" alt="Oxford Academic" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="24.PNG" alt="Project MUSE" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="25.PNG" alt="RSC" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="26.PNG" alt="Sage Journals" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="27.PNG" alt="SPIE" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="28.PNG" alt="Springer Nature" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="29.PNG" alt="Taylor & Francis" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="30.PNG" alt="Thieme" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="31.PNG" alt="Wiley" /></div></div>
-                <div class="publisher-card"><div class="publisher-logo-box"><img src="32.PNG" alt="World Scientific" /></div></div>
+                <div class="publisher-card"><div class="publisher-name">AAAS Science</div></div>
+                <div class="publisher-card"><div class="publisher-name">ACM Digital Library</div></div>
+                <div class="publisher-card"><div class="publisher-name">American Chemical Society Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">American Institute of Aeronautics and Astronautics Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">American Institute of Physics Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">American Mathematical Society Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">American Physical Society</div></div>
+                <div class="publisher-card"><div class="publisher-name">American Society for Microbiology Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Annual Reviews Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">ASCE Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">ASME Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Bentham Science Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">BMJ Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Cambridge University Press Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Cold Spring Harbor Laboratory Press Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Elsevier ScienceDirect Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Emerald Publishing Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">ICE Publishing Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">IEEE Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">IndianJournals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Institute of Physics Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Oxford University Press Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Project MUSE</div></div>
+                <div class="publisher-card"><div class="publisher-name">Royal Society of Chemistry (RSC) Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Sage Publishing Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">SPIE Digital Library</div></div>
+                <div class="publisher-card"><div class="publisher-name">Springer Nature Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Taylor and Francis Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Thieme Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">Wiley Journals</div></div>
+                <div class="publisher-card"><div class="publisher-name">World Scientific Publishing Journals</div></div>
 
             </div>
         </div>
@@ -1915,6 +1886,6 @@
     </script>
     <!-- Loads the text and photos saved from the admin portal (content.json) -->
     <script src="upgrade-content.js?v=7"></script>
-    <script src="site-content.js?v=7"></script>
+    <script src="site-content.js?v=9"></script>
 </body>
 </html>

@@ -108,3 +108,14 @@ table.sheet { border-collapse: separate; border-spacing: 0; min-width: 100%; fon
 .sheet tr.under td:nth-child(2) { padding-left: 1.9rem; background: #f4f7fa; box-shadow: inset 1.5rem 0 0 #dbe4ec; }
 .sheet tr.under td:nth-child(3) { background: #f4f7fa; }
 .sheet tr.top td:nth-child(2) input { font-weight: 600; }
+
+.tools input[type="search"] { width: 230px; padding: .5rem .75rem; margin-left: auto; }
+.pager { align-items: center; margin: .6rem 0 0; font-size: .9rem; }
+.link-state { padding: .4rem .55rem; min-width: 170px; line-height: 1.35; }
+.link-state strong { display: inline-block; font-size: .84rem; padding: .1rem .5rem; border-radius: 4px; background: #e2e8f0; color: #334155; }
+.link-state strong:empty { display: none; }
+.link-state.ok strong { background: #15803d; color: #fff; }
+.link-state.bad strong { background: #c81e1e; color: #fff; }
+.link-state span { display: block; font-size: .82rem; color: #475569; max-width: 230px; }
+.link-state a { margin-left: .5rem; font-size: .84rem; color: #0b3c5d; }
+.sheet td:has(+ td + td > .link-state) input { min-width: 340px; }

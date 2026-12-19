@@ -89,6 +89,42 @@
         box.append(list);
     }
 
+    /* Publisher logos in publisher-logos.webp, in order: short name in content.json, full name shown. */
+    const PUBLISHERS = [
+        ['AAAS Science', 'AAAS Science'],
+        ['ACM Digital Library', 'ACM Digital Library'],
+        ['ACS', 'American Chemical Society Journals'],
+        ['AIAA', 'American Institute of Aeronautics and Astronautics Journals'],
+        ['AIP Publishing', 'American Institute of Physics Journals'],
+        ['AMS', 'American Mathematical Society Journals'],
+        ['APS', 'American Physical Society'],
+        ['ASM', 'American Society for Microbiology Journals'],
+        ['Annual Reviews', 'Annual Reviews Journals'],
+        ['ASCE', 'ASCE Journals'],
+        ['ASME', 'ASME Journals'],
+        ['Bentham Science', 'Bentham Science Journals'],
+        ['BMJ', 'BMJ Journals'],
+        ['Cambridge', 'Cambridge University Press Journals'],
+        ['CSH Press', 'Cold Spring Harbor Laboratory Press Journals'],
+        ['Elsevier', 'Elsevier ScienceDirect Journals'],
+        ['Emerald', 'Emerald Publishing Journals'],
+        ['ICE', 'ICE Publishing Journals'],
+        ['IEEE', 'IEEE Journals'],
+        ['IndianJournals', 'IndianJournals'],
+        ['IOPscience', 'Institute of Physics Journals'],
+        ['LWW', 'Lippincott Williams & Wilkins Journals'],
+        ['Oxford Academic', 'Oxford University Press Journals'],
+        ['Project MUSE', 'Project MUSE'],
+        ['RSC', 'Royal Society of Chemistry (RSC) Journals'],
+        ['Sage Journals', 'Sage Publishing Journals'],
+        ['SPIE', 'SPIE Digital Library'],
+        ['Springer Nature', 'Springer Nature Journals'],
+        ['Taylor & Francis', 'Taylor and Francis Journals'],
+        ['Thieme', 'Thieme Journals'],
+        ['Wiley', 'Wiley Journals'],
+        ['World Scientific', 'World Scientific Publishing Journals'],
+    ];
+
     /* New Arrival: same carousel as before, now reading the saved list. */
     let arrivals = [];
     function drawArrivals() {
@@ -416,10 +452,17 @@
         }
 
         setText('.publisher-section h2', c.publishers.heading);
-        fillLoop($('.publisher-carousel-track'), c.publishers.items, 8, 40 / 31, (p) => {
-            const card = linkCard('publisher-card', p), box = el('div', 'publisher-logo-box');
-            box.append(cardImage(p.image, p.name));
-            card.append(box);
+        fillLoop($('.publisher-carousel-track'), c.publishers.items, 8, 3, (p) => {
+            const card = linkCard('publisher-card', p), known = /^(\d\d)\.PNG$/.exec(p.image), n = known ? known[1] - 1 : -1;
+            let logo;
+            if (PUBLISHERS[n]) {
+                /* The first 32 logos come from one clear file, 8 in each row. */
+                logo = el('div', 'publisher-logo');
+                logo.style.backgroundPosition = (n % 8) / 7 * 100 + '% ' + Math.floor(n / 8) / 3 * 100 + '%';
+            } else { logo = cardImage(p.image, ''); logo.className = 'publisher-photo'; }
+            card.append(logo);
+            const name = PUBLISHERS[n] && (p.name === PUBLISHERS[n][0] || !p.name) ? PUBLISHERS[n][1] : p.name;
+            if (name) card.append(el('div', 'publisher-name', name));
             return card;
         });
 
@@ -443,6 +486,58 @@
             return card;
         });
     }
+
+    /* ---------- ONOS tab: find a journal in the list kept in the admin portal ---------- */
+    function setUpJournals() {
+        const input = $('#searchInput'), box = el('div', 'journal-box'), FIRST = 50;
+        let journals = null, loading = null, all = false, limit = FIRST;
+        box.hidden = true;
+        $('#searchResults').before(box);
+        const load = () => {
+            loading = loading || fetch('journals.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : { items: [] }))
+                .then((d) => { journals = d.items.filter((j) => j.name).map((j) => ({ ...j, words: [j.name, j.publisher, j.subject, j.issn, String(j.issn).replace(/-/g, '')].join(' ').toLowerCase() })); })
+                .catch(() => { loading = null; journals = []; });
+            return loading;
+        };
+        const button = (label, run) => { const b = el('button', '', label); b.type = 'button'; b.addEventListener('click', run); return b; };
+        function row(j) {
+            const li = el('li'), info = el('div'), open = safeUrl(j.link);
+            info.append(el('strong', '', j.name));
+            const more = [j.publisher, j.subject, j.issn && 'ISSN ' + j.issn].filter(Boolean).join(', ');
+            if (more) info.append(el('span', '', more));
+            li.append(info);
+            const add = (label, url, name) => { const a = setLink(el('a', name, label), url); a.setAttribute('aria-label', label + ': ' + j.name); li.append(a); };
+            if (/^https?:/.test(open)) add('Open', open, 'open');
+            if (j.issn || j.publisher) add('Find in ONOS', onosAddress(j.issn || j.name, j.issn ? 'ISSN' : 'Journal Title'), '');
+            return li;
+        }
+        async function draw() {
+            if (searchType !== 'onos') { box.hidden = true; return; }
+            await load();
+            const chosen = $('input[name="searchFilter"]:checked'), filter = chosen ? chosen.value : '';
+            /* An author or an article title is not the name of a journal. */
+            if (searchType !== 'onos' || !journals.length || /author|article/i.test(filter)) { box.hidden = true; return; }
+            const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean), typed = words.join('').length > 1;
+            box.hidden = false;
+            if (!typed && !all) {
+                box.replaceChildren(button('See the ONOS publishers (' + journals.length.toLocaleString('en-IN') + ')', () => { all = true; draw(); }));
+                return;
+            }
+            const found = typed ? journals.filter((j) => words.every((w) => j.words.includes(w))) : journals.slice();
+            const first = (j) => (j.name.toLowerCase().startsWith(words[0] || '') ? 0 : 1);
+            if (typed) found.sort((a, b) => first(a) - first(b));
+            const list = el('ul', 'journal-list');
+            list.append(...found.slice(0, limit).map(row));
+            if (found.length > limit) { const li = el('li'); li.append(button('Show more', () => { const top = list.scrollTop; limit += FIRST; draw().then(() => { $('.journal-list').scrollTop = top; }); })); list.append(li); }
+            box.replaceChildren(el('p', '', !found.length ? 'Not in our ONOS list. Press Search to look in ONOS.' : found.length.toLocaleString('en-IN') + (typed ? ' found in our ONOS list' : ' in our ONOS list')), ...(found.length ? [list] : []));
+        }
+        const fresh = () => { limit = FIRST; draw(); };
+        input.addEventListener('input', fresh);
+        $('#optionsContainer').addEventListener('change', fresh);
+        $('#optionsContainer').addEventListener('click', () => setTimeout(fresh));
+        $$('.tab-btn').forEach((b) => b.addEventListener('click', () => { all = false; fresh(); }));
+    }
+    if (!editMode && pageSlug === null) setUpJournals();
 
     /* New Arrival: swipe (or drag with the mouse) left and right, without an end. */
     function setUpSwipe() {

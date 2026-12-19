@@ -24,6 +24,11 @@ const SECTIONS = [
         { key: 'menu', label: 'Menu', type: 'sheet', groups: true, help: 'The headings inside a page show in the drop-down by themselves. Use “Add under” to put other names there. Each name gets its own page when you save, or paste a full address such as https://...', columns: [text('label', 'Name', { wide: 1 }), { key: 'url', label: 'Web address', type: 'link' }] }] },
     { id: 'hero', name: 'Main photos', at: ['.hero-section'], fields: [{ key: 'images', label: 'Photos', type: 'photos', itemName: 'Description', max: 1920, noLink: true, needOne: true, help: 'With two or more photos, each one stays for 4 seconds and then the next one slides in. Wide photos look best.' }] },
     { id: 'search', name: 'Search box', at: ['.search-card'], fields: [{ key: 'tabs', label: 'Search tabs', type: 'sheet', fixed: true, help: 'Separate the filters with commas.', columns: [text('tab', 'Tab name'), text('placeholder', 'Text inside the box', { wide: 1 }), { key: 'options', label: 'Filters', type: 'long' }] }] },
+    { id: 'journals', name: 'ONOS Publishers', at: ['.search-card'], fields: [{ key: 'items', label: 'ONOS publishers', type: 'sheet', file: 'ONOS Publishers', paged: true, checkLinks: true,
+        help: 'Press “Check links”. Green means the website is active. Red means it is not active. You can also add journals here. Visitors find them in the ONOS tab of the search box.', columns: [
+            text('name', 'Publisher or journal', { wide: 1, also: ['Name', 'Journal Title', 'Journal Name', 'Title', 'Journal', 'Title of the Journal'] }), text('link', 'Web address', { wide: 1, web: 1, also: ['URL', 'Journal URL', 'Link', 'Website', 'Title URL'] }),
+            text('publisher', 'Published by (optional)', { also: ['Publisher', 'Publisher Name'] }), text('subject', 'Subject (optional)', { also: ['Subjects', 'Subject Category', 'Category', 'Discipline'] }),
+            text('issn', 'ISSN (optional)', { also: ['Online ISSN', 'E-ISSN', 'Print ISSN', 'P-ISSN', 'ISSN Online', 'ISSN Print'] })] }] },
     { id: 'events', name: 'Upcoming Events', at: ['.info-card-box', 0], fields: [heading, infoSheet('Upcoming Events'), text('emptyText', 'Message when there are no events')] },
     { id: 'news', name: 'News & Announcements', at: ['.info-card-box', 1], fields: [heading, infoSheet('News and Announcements'), text('emptyText', 'Message when there is no news')] },
     { id: 'arrivals', name: 'New Arrival', at: ['.arrivals-section'], fields: [heading, { key: 'items', label: 'Books', type: 'sheet', file: 'New Arrival', help: 'If you leave the cover empty, the website looks for it online using the ISBN.', columns: [text('title', 'Title', { wide: 1 }), text('author', 'Author', { wide: 1 }), text('callNum', 'Call Num'), text('isbn', 'ISBN'), { key: 'image', label: 'Cover photo', type: 'image' }] }] },
@@ -291,8 +296,8 @@ async function readExcel(file, field) {
     const plain = (s) => String(s).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
     const where = {};
     sheet.getRow(1).eachCell((cell, n) => {
-        const name = plain(cellText(cell)), col = name && field.columns.find((c) => plain(c.label) === name);
-        if (col) where[col.key] = n;
+        const name = plain(cellText(cell)), col = name && field.columns.find((c) => [c.label].concat(c.also || []).some((l) => plain(l) === name));
+        if (col && !where[col.key]) where[col.key] = n;
     });
     if (!Object.keys(where).length) throw new Error('The first row must have these headings: ' + field.columns.map((c) => c.label).join(', '));
     const rows = [];
@@ -335,7 +340,23 @@ function sheetField(original, data) {
     setColumns();
     const blank = () => field.free ? field.columns.map(() => '') : Object.fromEntries(field.columns.map((c) => [c.key, c.type === 'icon' ? 'fa-book' : '']));
     const focusCell = (r, c) => { const n = wrap.querySelector(`[data-r="${r}"][data-c="${c}"]`); if (n) n.focus(); };
-    const addRow = () => { rows().push(blank()); draw(); focusCell(rows().length - 1, 0); };
+    /* Long lists show 100 rows at a time, and can be searched. */
+    const PER_PAGE = 100;
+    let pageNo = 0, findText = '', problemsOnly = false;
+    const listed = () => {
+        let list = rows().map((_, i) => i);
+        const words = findText.toLowerCase().split(/\s+/).filter(Boolean);
+        if (words.length) list = list.filter((i) => { const all = Object.values(rows()[i]).join(' ').toLowerCase(); return words.every((w) => all.includes(w)); });
+        if (problemsOnly) list = list.filter((i) => { const r = linkResult(rows()[i].link); return r && r.s !== 'ok'; });
+        return list;
+    };
+    const addRow = () => {
+        if (field.paged) { findText = ''; problemsOnly = false; if (finder) finder.value = ''; }
+        rows().push(blank());
+        pageNo = field.paged ? Math.floor((rows().length - 1) / PER_PAGE) : 0;
+        draw();
+        focusCell(rows().length - 1, 0);
+    };
 
     function paste(e, r, c) {
         const raw = (e.clipboardData || window.clipboardData).getData('text').replace(/\r/g, '').replace(/\n$/, '');
@@ -379,7 +400,7 @@ function sheetField(original, data) {
         input.dataset.r = r;
         input.dataset.c = c;
         input.setAttribute('aria-label', col.label + ', row ' + (r + 1));
-        input.oninput = () => { row[col.key] = input.value; };
+        input.oninput = () => { row[col.key] = input.value; if (col.web && field.checkLinks) input.closest('tr').querySelector('.link-state').replaceWith(linkState(row.link)); };
         input.onpaste = (e) => paste(e, r, c);
         if (input.tagName === 'INPUT') input.onkeydown = (e) => {
             if (e.key === 'Enter') { e.preventDefault(); if (r + 1 === rows().length && !field.fixed) addRow(); focusCell(r + 1, c); }
@@ -416,9 +437,12 @@ function sheetField(original, data) {
     function draw() {
         setColumns();
         const top = wrap.scrollTop, left = wrap.scrollLeft;
-        const head = make('tr', {}, make('th', { className: 'num' }), ...field.columns.map((c) => make('th', { textContent: c.label })), field.fixed ? null : make('th', { textContent: 'Row' }));
-        const body = rows().map((row, r) => {
-            const tr = make('tr', {}, make('td', { className: 'num', textContent: r + 1 }), ...field.columns.map((col, c) => cell(row, r, col, c)));
+        const head = make('tr', {}, make('th', { className: 'num' }), ...field.columns.flatMap((c) => c.web && field.checkLinks ? [make('th', { textContent: c.label }), make('th', { textContent: 'Is it active?' })] : [make('th', { textContent: c.label })]), field.fixed ? null : make('th', { textContent: 'Row' }));
+        const all = field.paged ? listed() : rows().map((_, i) => i);
+        if (field.paged) pageNo = Math.max(0, Math.min(pageNo, Math.ceil(all.length / PER_PAGE) - 1));
+        const body = (field.paged ? all.slice(pageNo * PER_PAGE, (pageNo + 1) * PER_PAGE) : all).map((r) => {
+            const row = rows()[r];
+            const tr = make('tr', {}, make('td', { className: 'num', textContent: r + 1 }), ...field.columns.flatMap((col, c) => col.web && field.checkLinks ? [cell(row, r, col, c), make('td', {}, linkState(row.link))] : [cell(row, r, col, c)]));
             if (!field.fixed) {
                 const act = (label, name, disabled, run) => { const b = make('button', { type: 'button', textContent: label, disabled, onclick: () => { run(); draw(); } }); b.setAttribute('aria-label', name + ' row ' + (r + 1)); return b; };
                 if (field.groups) { addGroupActions(tr, row, r, act); return tr; }
@@ -431,6 +455,9 @@ function sheetField(original, data) {
         });
         wrap.replaceChildren(make('table', { className: field.free ? 'sheet free' : 'sheet' }, make('thead', {}, head), make('tbody', {}, ...body)));
         if (!rows().length) wrap.append(make('p', { className: 'empty', textContent: 'No rows yet. Choose “Add row” to begin.' }));
+        else if (!all.length) wrap.append(make('p', { className: 'empty', textContent: problemsOnly ? 'Every checked website is active.' : 'Nothing found. Try another word.' }));
+        if (field.paged) showPager(all.length);
+        if (field.checkLinks) showSummary();
         wrap.scrollTop = top;
         wrap.scrollLeft = left;
     }
@@ -448,6 +475,29 @@ function sheetField(original, data) {
             toast(fresh.length + ' rows added from Excel. Choose Save to keep them.');
         } catch (e) { toast(e.message); }
     }
+    const pager = make('div', { className: 'tools pager' }), summary = make('p', { className: 'help', role: 'status' });
+    const finder = field.paged ? make('input', { type: 'search', placeholder: 'Find in this list', oninput: () => { findText = finder.value; pageNo = 0; draw(); } }) : null;
+    if (finder) finder.setAttribute('aria-label', 'Find in this list');
+    function showPager(count) {
+        const pages = Math.ceil(count / PER_PAGE);
+        pager.hidden = pages < 2;
+        const go = (label, to) => make('button', { type: 'button', textContent: label, disabled: to < 0 || to >= pages, onclick: () => { pageNo = to; draw(); wrap.scrollTop = 0; } });
+        pager.replaceChildren(go('Earlier rows', pageNo - 1), make('span', { textContent: 'Rows ' + (pageNo * PER_PAGE + 1) + ' to ' + Math.min(count, (pageNo + 1) * PER_PAGE) + ' of ' + count }), go('More rows', pageNo + 1));
+    }
+    function showSummary() {
+        const count = { ok: 0, bad: 0 };
+        rows().forEach((r) => { const x = linkResult(r.link); if (x) count[x.s]++; });
+        problems.hidden = !count.bad && !problemsOnly;
+        problems.textContent = problemsOnly ? 'Show all' : 'Show only not active';
+        if (linkCheckMessage) summary.textContent = linkCheckMessage;
+        else if (!linkStatus.checkedAt) summary.textContent = 'The links have not been checked yet. Press “Check links”.';
+        else summary.textContent = 'Last checked ' + new Date(linkStatus.checkedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ': ' + count.ok + ' active, ' + count.bad + ' not active.';
+    }
+    const problems = field.checkLinks ? make('button', { type: 'button', hidden: true, onclick: () => { problemsOnly = !problemsOnly; pageNo = 0; draw(); } }) : null;
+    const checker = field.checkLinks ? make('button', { type: 'button', className: 'main', textContent: 'Check links', onclick: async () => {
+        checker.disabled = true;
+        try { await checkLinks(rows().map((r) => r.link), () => showSummary()); } finally { checker.disabled = false; draw(); }
+    } }) : null;
     const link = field.columns.find((c) => c.type === 'link');
     const tools = field.fixed ? null : make('div', { className: 'tools' },
         make('button', { type: 'button', textContent: field.groups ? 'Add menu name' : 'Add row', onclick: addRow }),
@@ -455,9 +505,9 @@ function sheetField(original, data) {
         field.free ? make('button', { type: 'button', textContent: 'Delete last column', onclick: () => { if (field.columns.length > 1) { rows().forEach((r) => r.pop()); draw(); } } }) : null,
         link ? make('button', { type: 'button', textContent: 'Create pages for empty addresses', onclick: () => { fillAddresses(rows(), link.key); draw(); } }) : null,
         field.file ? make('button', { type: 'button', textContent: 'Upload Excel file', onclick: importExcel }) : null,
-        field.file ? make('button', { type: 'button', textContent: 'Download as Excel', onclick: () => downloadExcel(field, rows()).catch((e) => toast(e.message)) }) : null);
+        field.file ? make('button', { type: 'button', textContent: 'Download as Excel', onclick: () => downloadExcel(field, rows()).catch((e) => toast(e.message)) }) : null, checker, problems, finder);
     draw();
-    return [tools, wrap];
+    return field.paged ? [tools, summary, wrap, pager] : [tools, wrap];
 }
 
 function photosField(field, data) {
@@ -550,6 +600,13 @@ function check(section, data) {
         if (f.needOne && !data[f.key].length) return 'Please keep at least one photo.';
         if (!f.fixed) data[f.key] = data[f.key].filter((r) => Object.entries(r).some(([k, v]) => k !== 'icon' && k !== 'sub' && String(v).trim()));
         if (f.groups && data[f.key].some((r) => !r.label.trim())) return 'Every menu row needs a name.';
+        const web = f.columns && f.columns.find((c) => c.web);
+        if (web) for (const [i, r] of data[f.key].entries()) {
+            if (!r.name.trim()) return f.label + ', row ' + (i + 1) + ': please type a name.';
+            const a = r[web.key].trim();
+            r[web.key] = a && !/^[a-z]+:/i.test(a) ? 'https://' + a : a;
+            if (a && (!/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(r[web.key]))) return f.label + ', row ' + (i + 1) + ': the web address should look like https://example.com';
+        }
         for (const [i, r] of data[f.key].entries()) if (badLink(r.link) || badLink(r.url)) return f.label + ', row ' + (i + 1) + ': the link should start with https://';
         if ((section.id === 'events' || section.id === 'news') && data[f.key].some((r) => !r.title.trim())) return 'Every row needs a title.';
     }
@@ -627,19 +684,98 @@ function openEditor(section) {
     box.showModal();
 }
 
+/* ---------- Checking links ---------- */
+/* A web page may not test other websites, so GitHub does it: the portal saves the list as
+   link-request.json, GitHub runs check-links.mjs and answers in link-status.json. */
+let linkStatus = { checkedAt: '', results: {} };
+let linkCheckMessage = '';
+let journalsLive = '';   // the published list, to see if it changed
+const linkResult = (url) => Object.hasOwn(linkStatus.results, (url || '').trim()) ? linkStatus.results[url.trim()] : null;
+function linkState(url) {
+    const r = linkResult(url), name = !(url || '').trim() ? '' : !r ? 'Not checked' : { ok: 'Active', bad: 'Not active' }[r.s];
+    const box = make('div', { className: 'link-state ' + (r ? r.s : '') }, make('strong', { textContent: name }));
+    if (r && r.note) box.append(make('span', { textContent: r.note }));
+    if (/^https?:\/\//i.test((url || '').trim())) box.append(make('a', { href: url.trim(), target: '_blank', rel: 'noopener', textContent: 'Open' }));
+    return box;
+}
+const CHECK_JOB = `name: Check links
+on:
+  push:
+    paths: [link-request.json]
+  schedule:
+    - cron: '37 20 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: check-links
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: node check-links.mjs
+      - run: |
+          git config user.name "Link checker"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add link-status.json
+          git commit -m "Update link check results"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
+`;
+async function fileText(path) {
+    try { return await github('/contents/' + path, { accept: 'application/vnd.github.raw+json', raw: true }); } catch (e) { if (e.status === 404) return null; throw e; }
+}
+async function checkLinks(list, changed) {
+    const urls = [...new Set(list.map((u) => (u || '').trim()).filter((u) => /^https?:\/\//i.test(u)))];
+    const say = (t) => { linkCheckMessage = t; changed(); };
+    if (!urls.length) { toast('There are no web addresses to check.'); return; }
+    if (!accessKey && !await askForKey()) return;
+    try {
+        say('Connecting to GitHub...');
+        if (await fileText('check-links.mjs') === null) throw new Error('Please upload the file check-links.mjs to GitHub first.');
+        if (await fileText('.github/workflows/check-links.yml') === null) {
+            const branch = (await github('')).default_branch;
+            const open = make('a', { href: 'https://github.com/' + REPO + '/new/' + branch + '?filename=' + encodeURIComponent('.github/workflows/check-links.yml') + '&value=' + encodeURIComponent(CHECK_JOB), target: '_blank', rel: 'noopener', textContent: 'Open GitHub' });
+            await ask('Turn on the link checker (one time only)', ['GitHub needs one small file before it can check links for you.', make('ol', {}, make('li', {}, open, '. The file is already filled in.'), make('li', { textContent: 'Press the green “Commit changes” button, and again in the small window.' }), make('li', { textContent: 'Come back here and press “Check links” again.' }))], [['Close', null, true]]);
+            return;
+        }
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        let old = null;
+        try { old = (await github('/contents/link-request.json')).sha; } catch (e) { if (e.status !== 404) throw e; }
+        const body = (await readUrl(new Blob([JSON.stringify({ id, urls }, null, 1)]))).split(',')[1];
+        await github('/contents/link-request.json', { method: 'PUT', body: JSON.stringify({ message: 'Check links', content: body, ...(old ? { sha: old } : {}) }) });
+        const start = Date.now(), limit = 8 * 60000 + urls.length * 1500;
+        while (Date.now() - start < limit) {
+            const seconds = Math.round((Date.now() - start) / 1000);
+            say('GitHub is checking ' + urls.length + (urls.length === 1 ? ' link' : ' links') + '. This usually takes a few minutes (' + seconds + ' seconds so far).');
+            await new Promise((r) => setTimeout(r, window.LINK_POLL || 6000));
+            const answer = await fileText('link-status.json').then((t) => t && JSON.parse(t)).catch(() => null);
+            if (answer && answer.id === id) { linkStatus = answer; toast('All links are checked.'); return; }
+        }
+        toast('GitHub has not finished yet. Please open this list again later.');
+    } catch (e) {
+        if (e.status === 401 || e.status === 403) { accessKey = ''; sessionStorage.removeItem('unomKey'); }
+        toast(e.message || 'The links could not be checked. Please try again.');
+    } finally { linkCheckMessage = ''; changed(); }
+}
+
 /* ---------- Publishing to GitHub ---------- */
 const published = new Set();
 let accessKey = sessionStorage.getItem('unomKey') || '';
 async function github(path, options) {
     let res;
     try {
-        res = await fetch('https://api.github.com/repos/' + REPO + path, { cache: 'no-store', ...options, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + accessKey } });
+        res = await fetch('https://api.github.com/repos/' + REPO + path, { cache: 'no-store', ...options, headers: { Accept: (options && options.accept) || 'application/vnd.github+json', Authorization: 'Bearer ' + accessKey } });
     } catch (e) { throw new Error('Could not reach GitHub. Check your internet connection and try again.'); }
-    if (res.ok) return res.json();
+    if (res.ok) return options && options.raw ? res.text() : res.json();
     const error = new Error(res.status === 401 ? 'GitHub did not accept the key. It may be wrong or expired.'
         : res.status === 403 || res.status === 404 ? 'This key cannot change ' + REPO + '. Give it “Contents: Read and write” for that repository.'
         : res.status === 409 || res.status === 422 ? 'The website changed while publishing. Please try again.'
         : 'GitHub reported a problem (' + res.status + '). Please try again.');
+    error.status = res.status;
     error.badKey = [401, 403, 404].includes(res.status);
     throw error;
 }
@@ -674,7 +810,9 @@ async function publish() {
             live = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, '')), (c) => c.charCodeAt(0)))).updatedAt || 0;
         } catch (e) { if (!e.badKey) throw e; }
         if (live !== base && live !== content.updatedAt && !await ask('The website was changed somewhere else', 'Someone published from another computer after you started. If you continue, your version replaces theirs.', [['Cancel', null], ['Replace with mine', true, true]])) return;
-        const files = [{ path: 'content.json', mode: '100644', type: 'blob', content: JSON.stringify(content, null, 2) }];
+        const files = [{ path: 'content.json', mode: '100644', type: 'blob', content: JSON.stringify(content, (k, v) => k === 'journals' ? undefined : v, 2) }];
+        const journalsNow = JSON.stringify(content.journals, null, 1);
+        if (journalsNow !== journalsLive) files.push({ path: 'journals.json', mode: '100644', type: 'blob', content: journalsNow });
         for (const [i, path] of waiting.entries()) {
             say('Uploading photo ' + (i + 1) + ' of ' + waiting.length + '...');
             const blob = await github('/git/blobs', { method: 'POST', body: JSON.stringify({ content: photos[path].split(',')[1], encoding: 'base64' }) });
@@ -688,6 +826,7 @@ async function publish() {
         waiting = [];
         dirty = false;
         base = content.updatedAt;
+        journalsLive = journalsNow;
         await saveDraft().catch(() => {});
         toast('Published. Visitors will see the changes in about 1 to 2 minutes.');
     } catch (e) {
@@ -733,6 +872,11 @@ $('addPage').onclick = async () => {
         const res = await fetch('content.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error();
         const live = await res.json();
+        const extra = async (name) => { try { const r = await fetch(name + '?t=' + Date.now(), { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+        const [journals, checked] = await Promise.all([extra('journals.json'), extra('link-status.json')]);
+        live.journals = journals && Array.isArray(journals.items) ? { items: journals.items } : { items: [] };
+        journalsLive = journals ? JSON.stringify(live.journals, null, 1) : '';
+        if (checked && checked.results) linkStatus = checked;
         const draft = await store('readonly', (s) => s.get('current')).catch(() => null);
         let keep = !!draft && (draft.dirty || draft.base > live.updatedAt);
         if (keep && draft.dirty && live.updatedAt > draft.base) {
@@ -742,6 +886,7 @@ $('addPage').onclick = async () => {
             ({ content, photos, waiting, dirty, base } = draft);
             Object.keys(photos).forEach((p) => { if (!waiting.includes(p)) published.add(p); });
         } else { content = live; base = live.updatedAt; }
+        if (!content.journals) content.journals = live.journals;
         upgradeContent(content);
         preview.addEventListener('load', setUpPreview);
         current = undefined;

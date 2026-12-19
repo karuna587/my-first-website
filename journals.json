@@ -1,0 +1,228 @@
+{
+ "items": [
+  {
+   "name": "AAAS Science",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.science.org/journal/science"
+  },
+  {
+   "name": "ACM Digital Library",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://dl.acm.org/"
+  },
+  {
+   "name": "American Chemical Society Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://pubs.acs.org/"
+  },
+  {
+   "name": "American Institute of Aeronautics and Astronautics (AIAA) Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://arc.aiaa.org/"
+  },
+  {
+   "name": "American Institute of Physics Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://pubs.aip.org/"
+  },
+  {
+   "name": "American Mathematical Society Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.ams.org/journals"
+  },
+  {
+   "name": "American Physical Society",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://journals.aps.org/browse.html"
+  },
+  {
+   "name": "American Society for Microbiology Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://journals.asm.org/"
+  },
+  {
+   "name": "Annual Reviews Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.annualreviews.org/content/publications"
+  },
+  {
+   "name": "ASCE Journals Online",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://ascelibrary.org/"
+  },
+  {
+   "name": "ASME Journals Online",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://asmedigitalcollection.asme.org/"
+  },
+  {
+   "name": "Bentham Science Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://benthamscience.com/"
+  },
+  {
+   "name": "BMJ Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://journals.bmj.com/"
+  },
+  {
+   "name": "Cambridge University Press Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.cambridge.org/core"
+  },
+  {
+   "name": "Cold Spring Harbor Laboratory Press Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.cshlpress.com/"
+  },
+  {
+   "name": "Elsevier ScienceDirect Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.sciencedirect.com/"
+  },
+  {
+   "name": "Emerald Publishing Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.emerald.com/insight/"
+  },
+  {
+   "name": "ICE Publishing Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.emerald.com/journals"
+  },
+  {
+   "name": "IEEE Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://ieeexplore.ieee.org/"
+  },
+  {
+   "name": "IndianJournals.com",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://indianjournals.com/"
+  },
+  {
+   "name": "Institute of Physics Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://iopscience.iop.org/journalList"
+  },
+  {
+   "name": "Lippincott Williams & Wilkins (Wolters Kluwer) Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://oce.ovid.com/"
+  },
+  {
+   "name": "Oxford University Press Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://academic.oup.com/journals/"
+  },
+  {
+   "name": "Project MUSE",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://muse.jhu.edu/"
+  },
+  {
+   "name": "Royal Society of Chemistry (RSC) Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://pubs.rsc.org/pages/journals-browse"
+  },
+  {
+   "name": "Sage Publishing Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://journals.sagepub.com/"
+  },
+  {
+   "name": "SPIE Digital Library",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.spiedigitallibrary.org/"
+  },
+  {
+   "name": "Springer Nature Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://link.springer.com/"
+  },
+  {
+   "name": "Taylor and Francis Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.tandfonline.com/"
+  },
+  {
+   "name": "Thieme Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.thieme-connect.com/products/all/home.html"
+  },
+  {
+   "name": "Wiley Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://onlinelibrary.wiley.com/"
+  },
+  {
+   "name": "World Scientific Publishing Journals",
+   "publisher": "",
+   "subject": "",
+   "issn": "",
+   "link": "https://www.worldscientific.com/page/wsjournals"
+  }
+ ]
+}
