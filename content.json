@@ -1,0 +1,512 @@
+{
+  "updatedAt": 0,
+  "topbar": {
+    "hoursLabel": "Opening Hours:",
+    "hours": "Mon - Fri: 8:30 AM - 5:30 PM",
+    "links": [
+      {
+        "label": "Old Website",
+        "url": "#"
+      },
+      {
+        "label": "IRINS",
+        "url": "#"
+      },
+      {
+        "label": "DrillBit",
+        "url": "#"
+      },
+      {
+        "label": "Remote Access",
+        "url": "#"
+      }
+    ]
+  },
+  "header": {
+    "logo": "Capture univeristy logo.PNG",
+    "title": "UNIVERSITY OF MADRAS",
+    "subtitle": "CHEPAUK CAMPUS LIBRARY",
+    "menu": [
+      {
+        "label": "Home",
+        "url": "#"
+      },
+      {
+        "label": "About Us",
+        "url": "#"
+      },
+      {
+        "label": "Resources",
+        "url": "#"
+      },
+      {
+        "label": "Services",
+        "url": "#"
+      },
+      {
+        "label": "Contact Us",
+        "url": "#"
+      }
+    ]
+  },
+  "hero": {
+    "image": "Universityimg.png"
+  },
+  "search": {
+    "tabs": [
+      {
+        "tab": "Library Catalog",
+        "placeholder": "Search Library Catalog...",
+        "options": "Keyword, Title, Author, Subject, ISBN, Series, Call No., Acc No."
+      },
+      {
+        "tab": "ONOS",
+        "placeholder": "Search ONOS Database...",
+        "options": "Article Title, Keyword, Journal Title, Author, Subject, ISSN/ISBN"
+      },
+      {
+        "tab": "ETD (Theses)",
+        "placeholder": "Search ETD (Theses)...",
+        "options": "Keyword, Title, Researcher, Supervisor"
+      }
+    ]
+  },
+  "events": {
+    "heading": "Upcoming Events",
+    "emptyText": "Upcoming News & Blogs will be updated soon",
+    "items": []
+  },
+  "news": {
+    "heading": "News & Announcements",
+    "emptyText": "Latest library circulars and announcements will appear here.",
+    "items": []
+  },
+  "arrivals": {
+    "heading": "New Arrival",
+    "items": [
+      {
+        "title": "Art and Science (2nd Edition)",
+        "author": "Eliane Strosberg",
+        "callNum": "N72.S3 S87 2008",
+        "isbn": "978-0789209931",
+        "image": "1st book.PNG"
+      },
+      {
+        "title": "Art and Science",
+        "author": "Siân Ede",
+        "callNum": "NX180.S3 E34 2008",
+        "isbn": "978-1845115753",
+        "image": "2nd book.PNG"
+      },
+      {
+        "title": "Mathematics + Art: A Cultural History",
+        "author": "Lynn Gamwell",
+        "callNum": "QA445 .G33 2015",
+        "isbn": "978-0691135281",
+        "image": "3rd book.PNG"
+      },
+      {
+        "title": "Red: The Art and Science of a Colour",
+        "author": "Spike Bucklow",
+        "callNum": "QP483 .B83 2006",
+        "isbn": "978-1861892905",
+        "image": "4th book.PNG"
+      },
+      {
+        "title": "Ribbon of Darkness: Inferencing from the Shadowy Arts and Sciences",
+        "author": "Barbara Maria Stafford",
+        "callNum": "NX180.S3 S73 1997",
+        "isbn": "978-0226771465",
+        "image": "5th book.PNG"
+      },
+      {
+        "title": "Art and Climate Change",
+        "author": "Maja and Reuben Fowkes",
+        "callNum": "N72.N36 F69 2022",
+        "isbn": "978-0500204640",
+        "image": "6th book.PNG"
+      },
+      {
+        "title": "Architectural Intelligence: How Designers and Architects Created the Digital Landscape",
+        "author": "Molly Wright Steenson",
+        "callNum": "NA2543.T4 S74 2017",
+        "isbn": "978-0262037068",
+        "image": "7th book.PNG"
+      },
+      {
+        "title": "Biomimicry in Architecture (Second Edition)",
+        "author": "Michael Pawlyn",
+        "callNum": "NA2543.B56 P39 2016",
+        "isbn": "978-1859465530",
+        "image": "8th book.PNG"
+      },
+      {
+        "title": "Data Flow: Visualising Information in Graphic Design",
+        "author": "Robert Klanten, Nicolas Bourquin",
+        "callNum": "NC1000 .D38 2008",
+        "isbn": "978-3899552171",
+        "image": "9th book.PNG"
+      },
+      {
+        "title": "The Book of Sarah",
+        "author": "Sarah Lightman",
+        "callNum": "PN6727.L54 B66 2019",
+        "isbn": "978-0271083810",
+        "image": "10th book.PNG"
+      }
+    ]
+  },
+  "research": {
+    "heading": "University of Madras Research Publications",
+    "subtitle": "Research Publications Covered in Scopus and Web of Science Databases",
+    "scopusPublications": "2538",
+    "scopusCitations": "27958",
+    "scopusHIndex": "67",
+    "wosPublications": "1219",
+    "wosCitations": "16164",
+    "wosHIndex": "55"
+  },
+  "papers": {
+    "heading": "Faculty Research Publications",
+    "items": [
+      {
+        "title": "",
+        "citations": "140",
+        "year": "2022",
+        "link": "",
+        "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=300&q=80"
+      },
+      {
+        "title": "",
+        "citations": "573",
+        "year": "2020",
+        "link": "",
+        "image": "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=300&q=80"
+      },
+      {
+        "title": "",
+        "citations": "256",
+        "year": "2020",
+        "link": "",
+        "image": "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=300&q=80"
+      },
+      {
+        "title": "",
+        "citations": "243",
+        "year": "2020",
+        "link": "",
+        "image": "https://images.unsplash.com/photo-1532012197267-da84d127e765?w=300&q=80"
+      },
+      {
+        "title": "",
+        "citations": "238",
+        "year": "2021",
+        "link": "",
+        "image": "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=300&q=80"
+      },
+      {
+        "title": "",
+        "citations": "184",
+        "year": "2021",
+        "link": "",
+        "image": "https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=300&q=80"
+      }
+    ]
+  },
+  "unomBooks": {
+    "heading": "Book Authored by UNOM",
+    "items": [
+      {
+        "title": "",
+        "accNo": "6037-6038",
+        "callNo": "515.7 BRE-F",
+        "link": "",
+        "image": "1st book.PNG"
+      },
+      {
+        "title": "",
+        "accNo": "6039",
+        "callNo": "612.8 GAZ-C",
+        "link": "",
+        "image": "2nd book.PNG"
+      },
+      {
+        "title": "",
+        "accNo": "6040-6049",
+        "callNo": "006.4 DUD-P",
+        "link": "",
+        "image": "3rd book.PNG"
+      },
+      {
+        "title": "",
+        "accNo": "6050-6051",
+        "callNo": "530.1 RYD-Q",
+        "link": "",
+        "image": "4th book.PNG"
+      },
+      {
+        "title": "",
+        "accNo": "6052-6053",
+        "callNo": "530.4 CHO-P",
+        "link": "",
+        "image": "5th book.PNG"
+      },
+      {
+        "title": "",
+        "accNo": "6054-6055",
+        "callNo": "515.353 GIL-I",
+        "link": "",
+        "image": "6th book.PNG"
+      }
+    ]
+  },
+  "resources": {
+    "heading": "Library Resources",
+    "items": [
+      {
+        "icon": "fa-book",
+        "count": "223972+",
+        "label": "Books"
+      },
+      {
+        "icon": "fa-tablet-screen-button",
+        "count": "35633+",
+        "label": "E-Books"
+      },
+      {
+        "icon": "fa-book-open-reader",
+        "count": "16000+",
+        "label": "E-Journals"
+      },
+      {
+        "icon": "fa-book-bookmark",
+        "count": "235537+",
+        "label": "Bound Volumes"
+      },
+      {
+        "icon": "fa-graduation-cap",
+        "count": "19000+",
+        "label": "Theses"
+      },
+      {
+        "icon": "fa-file-lines",
+        "count": "21187+",
+        "label": "Technical Reports"
+      }
+    ]
+  },
+  "publishers": {
+    "heading": "Subscribed Publisher Resources",
+    "items": [
+      {
+        "name": "AAAS Science",
+        "image": "01.PNG",
+        "link": ""
+      },
+      {
+        "name": "ACM Digital Library",
+        "image": "02.PNG",
+        "link": ""
+      },
+      {
+        "name": "ACS",
+        "image": "03.PNG",
+        "link": ""
+      },
+      {
+        "name": "AIAA",
+        "image": "04.PNG",
+        "link": ""
+      },
+      {
+        "name": "AIP Publishing",
+        "image": "05.PNG",
+        "link": ""
+      },
+      {
+        "name": "AMS",
+        "image": "06.PNG",
+        "link": ""
+      },
+      {
+        "name": "APS",
+        "image": "07.PNG",
+        "link": ""
+      },
+      {
+        "name": "ASM",
+        "image": "08.PNG",
+        "link": ""
+      },
+      {
+        "name": "Annual Reviews",
+        "image": "09.PNG",
+        "link": ""
+      },
+      {
+        "name": "ASCE",
+        "image": "10.PNG",
+        "link": ""
+      },
+      {
+        "name": "ASME",
+        "image": "11.PNG",
+        "link": ""
+      },
+      {
+        "name": "Bentham Science",
+        "image": "12.PNG",
+        "link": ""
+      },
+      {
+        "name": "BMJ",
+        "image": "13.PNG",
+        "link": ""
+      },
+      {
+        "name": "Cambridge",
+        "image": "14.PNG",
+        "link": ""
+      },
+      {
+        "name": "CSH Press",
+        "image": "15.PNG",
+        "link": ""
+      },
+      {
+        "name": "Elsevier",
+        "image": "16.PNG",
+        "link": ""
+      },
+      {
+        "name": "Emerald",
+        "image": "17.PNG",
+        "link": ""
+      },
+      {
+        "name": "ICE",
+        "image": "18.PNG",
+        "link": ""
+      },
+      {
+        "name": "IEEE",
+        "image": "19.PNG",
+        "link": ""
+      },
+      {
+        "name": "IndianJournals",
+        "image": "20.PNG",
+        "link": ""
+      },
+      {
+        "name": "IOPscience",
+        "image": "21.PNG",
+        "link": ""
+      },
+      {
+        "name": "Oxford Academic",
+        "image": "23.PNG",
+        "link": ""
+      },
+      {
+        "name": "Project MUSE",
+        "image": "24.PNG",
+        "link": ""
+      },
+      {
+        "name": "RSC",
+        "image": "25.PNG",
+        "link": ""
+      },
+      {
+        "name": "Sage Journals",
+        "image": "26.PNG",
+        "link": ""
+      },
+      {
+        "name": "SPIE",
+        "image": "27.PNG",
+        "link": ""
+      },
+      {
+        "name": "Springer Nature",
+        "image": "28.PNG",
+        "link": ""
+      },
+      {
+        "name": "Taylor & Francis",
+        "image": "29.PNG",
+        "link": ""
+      },
+      {
+        "name": "Thieme",
+        "image": "30.PNG",
+        "link": ""
+      },
+      {
+        "name": "Wiley",
+        "image": "31.PNG",
+        "link": ""
+      },
+      {
+        "name": "World Scientific",
+        "image": "32.PNG",
+        "link": ""
+      }
+    ]
+  },
+  "ranganathan": {
+    "heading": "Dr. S.R. Ranganathan",
+    "tagline": "Father of Library Science in India",
+    "text": "Dr. S.R. Ranganathan became the first University Librarian at Madras in 1924, a pivotal role that shifted his focus from mathematics to modern information management. The university subsequently sponsored his research travel to London, inspiring him to reform traditional library structures upon his return.",
+    "image": "s r r photo.png"
+  },
+  "about": {
+    "heading": "About University Library",
+    "tagline": "The Mother Library of South India",
+    "text": "The Madras University Library, established in 1907, is often called the \"mother library\" of all academic libraries in South India. It is housed in a magnificent heritage building built in the Indo-British architectural style.",
+    "image": "uni image.png"
+  },
+  "testimonials": {
+    "heading": "Testimonials",
+    "items": [
+      {
+        "name": "Neeraj Kumar",
+        "role": "Lab. Officer, Central Workshop",
+        "text": "I appreciate the library's comprehensive collection and supportive staff. The resources are top-notch, facilitating excellent research opportunities."
+      },
+      {
+        "name": "Nitin Kumar",
+        "role": "(Faculty) Dept. of Mathematics",
+        "text": "The Central Library is an invaluable resource for our faculty and students. Its extensive collection and up-to-date materials support our academic and research endeavors."
+      },
+      {
+        "name": "Ishan Krishna Vatsa",
+        "role": "PG Student",
+        "text": "The Central Library offers an excellent collection and a supportive environment. The helpful staff and well-organized resources make it an ideal place for study and research."
+      }
+    ]
+  },
+  "footer": {
+    "title": "University of Madras",
+    "subtitle": "Chepauk Campus Library",
+    "links": [
+      {
+        "label": "Photo Gallery",
+        "url": "#"
+      },
+      {
+        "label": "Feedback",
+        "url": "#"
+      },
+      {
+        "label": "Contact Us",
+        "url": "#"
+      }
+    ],
+    "address": "Chepauk, Chennai – 600005,\nTamil Nadu, India.",
+    "phone": "044 25399476",
+    "email": "unomlibrary@gmail.com",
+    "mapUrl": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3886.5117671585067!2d80.28085237381198!3d13.06671951278826!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a5268a416e81ddf%3A0x7f8afecf5db5e1c0!2sMadras%20University%20Library!5e1!3m2!1sen!2sin!4v1788431221564!5m2!1sen!2sin"
+  }
+}

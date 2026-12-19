@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Log In - Chepauk Campus Library</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1e293b; line-height: 1.5;
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem 1rem;
+            background: #0d2b45;
+        }
+        main { width: 100%; max-width: 420px; background: #fff; border-radius: 8px; border-top: 4px solid #d97706; padding: 2rem 1.75rem; box-shadow: 0 12px 30px rgba(0,0,0,.3); }
+        .brand { text-align: center; margin-bottom: 1.75rem; }
+        .brand img { height: 105px; max-width: 100%; object-fit: contain; }
+        h1 { font-size: 1.35rem; font-weight: 800; color: #0b3c5d; letter-spacing: .5px; margin-top: .75rem; line-height: 1.2; }
+        .brand p { font-size: .88rem; font-weight: 700; color: #bd4b32; letter-spacing: 1px; }
+        label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: .35rem; }
+        .field { margin-bottom: 1.1rem; position: relative; }
+        input { width: 100%; padding: .8rem 1rem; border: 1px solid #94a3b8; border-radius: 6px; font: inherit; }
+        #password { padding-right: 4.5rem; }
+        #show { position: absolute; right: .4rem; bottom: .4rem; padding: .4rem .6rem; border: 0; background: none; color: #0b3c5d; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+        .submit { width: 100%; padding: .85rem; border: 0; border-radius: 6px; background: #0b3c5d; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        .submit:hover { background: #08283e; }
+        .submit:disabled { opacity: .65; cursor: wait; }
+        :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        #error { color: #a52a12; font-weight: 600; font-size: .92rem; min-height: 1.5rem; margin-bottom: .6rem; }
+        .back { margin-top: 1.25rem; color: #e2e8f0; font-size: .92rem; }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="brand">
+            <img src="Capture univeristy logo.PNG" alt="University of Madras seal">
+            <h1>UNIVERSITY OF MADRAS</h1>
+            <p>CHEPAUK CAMPUS LIBRARY</p>
+        </div>
+        <form id="loginForm">
+            <div class="field">
+                <label for="loginId">Login ID</label>
+                <input id="loginId" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <button type="button" id="show" aria-controls="password">Show</button>
+            </div>
+            <p id="error" role="alert"></p>
+            <button class="submit" type="submit">Log In</button>
+        </form>
+    </main>
+    <a class="back" href="index.html">Back to library website</a>
+    <script>
+        /* The ID and password are not written here, only a one-way fingerprint of them.
+           Publishing is protected separately by the GitHub key (see ADMIN-GUIDE.md). */
+        const FINGERPRINT = '940a0c185ff97244aaeb8ba3993a40f2ef6499ba3dfa735200653701c7ea4ae8';
+        const SALT = 'unom-chepauk-library-portal-v1';
+        const form = document.getElementById('loginForm');
+        const error = document.getElementById('error');
+        const password = document.getElementById('password');
+        const show = document.getElementById('show');
+        if (sessionStorage.getItem('unomAdmin') === FINGERPRINT) location.replace('admin.html');
+
+        show.addEventListener('click', () => {
+            const hidden = password.type === 'password';
+            password.type = hidden ? 'text' : 'password';
+            show.textContent = hidden ? 'Hide' : 'Show';
+        });
+        async function fingerprint(id, pass) {
+            const enc = new TextEncoder();
+            const key = await crypto.subtle.importKey('raw', enc.encode(id + '\n' + pass), 'PBKDF2', false, ['deriveBits']);
+            const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(SALT), iterations: 310000 }, key, 256);
+            return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, '0')).join('');
+        }
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = form.querySelector('.submit');
+            button.disabled = true;
+            error.textContent = '';
+            try {
+                if (await fingerprint(form.username.value.trim(), password.value) === FINGERPRINT) {
+                    sessionStorage.setItem('unomAdmin', FINGERPRINT);
+                    location.replace('admin.html');
+                    return;
+                }
+                error.textContent = 'Login ID or password is incorrect.';
+                password.select();
+            } catch (e) {
+                error.textContent = 'Log in works only on the https website address. Please open it there.';
+            }
+            button.disabled = false;
+        });
+    </script>
+</body>
+</html>

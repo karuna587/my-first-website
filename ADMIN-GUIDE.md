@@ -1,0 +1,32 @@
+# Admin portal guide
+
+## Put it on your website (once)
+1. Extract the zip file.
+2. Open https://github.com/karuna587/my-first-website and choose **Add file > Upload files**.
+3. Drag in all the extracted files (not the zip itself), then choose **Commit changes**. `index.html` is replaced; your photos stay as they are.
+4. Wait 1 to 2 minutes, open your website and choose **Log In** at the top right.
+
+## Create your GitHub key (once)
+The portal asks for this key the first time you publish.
+1. Open https://github.com/settings/personal-access-tokens/new
+2. Enter a name and an expiry date.
+3. Repository access: **Only select repositories**, then `my-first-website`.
+4. Permissions: add **Contents** and set it to **Read and write**.
+5. Generate the token, copy it and keep it somewhere private. Never upload it to GitHub or send it to anyone.
+
+## Change the website
+1. Log in and click a section in the preview.
+2. Edit it and choose **Save**. This is a draft that only you can see.
+3. Choose **Publish to website**. Visitors see it in about 1 to 2 minutes.
+
+## Excel sheets
+Type in the sheet, paste cells copied from Excel, or use **Download as Excel**, fill in the file and **Upload Excel file**.
+Keep the headings in the first row and save as `.xlsx`.
+Photos pasted inside an Excel file are not read. Use the **Upload** button in that row.
+
+## Files
+- `content.json`: all the website text and lists
+- `site-content.js`: puts that content on the homepage
+- `login.html`, `admin.html`, `admin.css`, `admin.js`: the portal
+- `exceljs.min.js`: reads and writes Excel files (ExcelJS, MIT licence)
+- `uploads/`: photos added from the portal (created when you first publish one)
