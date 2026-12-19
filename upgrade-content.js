@@ -12,6 +12,8 @@
         return page;
     };
     window.upgradeContent = function (c) {
+        /* The main photo became a list of photos. */
+        if (!Array.isArray(c.hero.images)) c.hero = { images: [{ name: 'University of Madras Campus Building', image: c.hero.image, link: '' }] };
         if (Array.isArray(c.pages)) return c;
         c.pages = [];
         [c.header.menu, c.topbar.links, c.footer.links].forEach((list) => list.forEach((item) => {

@@ -20,8 +20,9 @@ const ICONS = { 'fa-book': 'Book', 'fa-tablet-screen-button': 'Tablet', 'fa-book
 
 const SECTIONS = [
     { id: 'topbar', name: 'Top bar', at: ['.top-bar'], fields: [text('hoursLabel', 'Label'), text('hours', 'Opening hours'), linkRows('links', 'Links on the right side')] },
-    { id: 'header', name: 'Logo and menu', at: ['.main-header'], fields: [{ key: 'logo', label: 'Logo', type: 'image' }, text('title', 'Title'), text('subtitle', 'Subtitle'), linkRows('menu', 'Menu')] },
-    { id: 'hero', name: 'Main photo', at: ['.hero-section'], fields: [{ key: 'image', label: 'Photo', type: 'image', max: 1920 }] },
+    { id: 'header', name: 'Logo and menu', at: ['.main-header'], fields: [{ key: 'logo', label: 'Logo', type: 'image' }, text('title', 'Title'), text('subtitle', 'Subtitle'),
+        { key: 'menu', label: 'Menu', type: 'sheet', groups: true, help: 'Use “Add under” to put names in the drop-down of a menu name. Each name gets its own page when you save, or paste a full address such as https://...', columns: [text('label', 'Name', { wide: 1 }), { key: 'url', label: 'Web address', type: 'link' }] }] },
+    { id: 'hero', name: 'Main photos', at: ['.hero-section'], fields: [{ key: 'images', label: 'Photos', type: 'photos', itemName: 'Description', max: 1920, noLink: true, needOne: true, help: 'With two or more photos, each one stays for 4 seconds and then the next one slides in. Wide photos look best.' }] },
     { id: 'search', name: 'Search box', at: ['.search-card'], fields: [{ key: 'tabs', label: 'Search tabs', type: 'sheet', fixed: true, help: 'Separate the filters with commas.', columns: [text('tab', 'Tab name'), text('placeholder', 'Text inside the box', { wide: 1 }), { key: 'options', label: 'Filters', type: 'long' }] }] },
     { id: 'events', name: 'Upcoming Events', at: ['.info-card-box', 0], fields: [heading, infoSheet('Upcoming Events'), text('emptyText', 'Message when there are no events')] },
     { id: 'news', name: 'News & Announcements', at: ['.info-card-box', 1], fields: [heading, infoSheet('News and Announcements'), text('emptyText', 'Message when there is no news')] },
@@ -394,6 +395,23 @@ function sheetField(original, data) {
         } else td.append(input);
         return td;
     }
+    /* Menu rows: a main name moves and is deleted together with the names under it. */
+    function addGroupActions(tr, row, r, act) {
+        const list = rows(), end = (i) => { let n = i + 1; while (n < list.length && list[n].sub) n++; return n; };
+        const start = (i) => { while (i > 0 && list[i].sub) i--; return i; };
+        const size = row.sub ? 1 : end(r) - r;
+        const before = row.sub ? (r > 0 && list[r - 1].sub ? r - 1 : -1) : r > 0 ? start(r - 1) : -1;
+        const after = row.sub ? (r + 1 < list.length && list[r + 1].sub ? r + 1 : -1) : r + size < list.length ? end(r + size) - size : -1;
+        const move = (to) => () => list.splice(to, 0, ...list.splice(r, size));
+        tr.className = row.sub ? 'under' : 'top';
+        tr.append(make('td', { className: 'acts' }, act('↑', 'Move up', before < 0, move(before)), ' ', act('↓', 'Move down', after < 0, move(after)), ' ',
+            act('Delete', 'Delete', false, async () => {
+                if (size > 1 && !await ask('Delete “' + row.label + '” from the menu?', 'The ' + (size - 1) + (size === 2 ? ' name' : ' names') + ' under it will also be removed from the menu. Their pages are kept.', [['Cancel', null], ['Delete', true, true]])) return;
+                list.splice(r, size);
+                draw();
+            }), ' ',
+            act('Add under', 'Add a name under', false, () => { const at = end(start(r)); list.splice(at, 0, { ...blank(), sub: true }); setTimeout(() => focusCell(at, 0)); })));
+    }
     function draw() {
         setColumns();
         const top = wrap.scrollTop, left = wrap.scrollLeft;
@@ -402,6 +420,7 @@ function sheetField(original, data) {
             const tr = make('tr', {}, make('td', { className: 'num', textContent: r + 1 }), ...field.columns.map((col, c) => cell(row, r, col, c)));
             if (!field.fixed) {
                 const act = (label, name, disabled, run) => { const b = make('button', { type: 'button', textContent: label, disabled, onclick: () => { run(); draw(); } }); b.setAttribute('aria-label', name + ' row ' + (r + 1)); return b; };
+                if (field.groups) { addGroupActions(tr, row, r, act); return tr; }
                 tr.append(make('td', { className: 'acts' },
                     act('↑', 'Move up', r === 0, () => rows().splice(r - 1, 0, rows().splice(r, 1)[0])), ' ',
                     act('↓', 'Move down', r === rows().length - 1, () => rows().splice(r + 1, 0, rows().splice(r, 1)[0])), ' ',
@@ -430,7 +449,7 @@ function sheetField(original, data) {
     }
     const link = field.columns.find((c) => c.type === 'link');
     const tools = field.fixed ? null : make('div', { className: 'tools' },
-        make('button', { type: 'button', textContent: 'Add row', onclick: addRow }),
+        make('button', { type: 'button', textContent: field.groups ? 'Add menu name' : 'Add row', onclick: addRow }),
         field.free ? make('button', { type: 'button', textContent: 'Add column', onclick: () => { if (field.columns.length < 20) { if (!rows().length) rows().push(['']); rows().forEach((r) => r.push('')); draw(); } } }) : null,
         field.free ? make('button', { type: 'button', textContent: 'Delete last column', onclick: () => { if (field.columns.length > 1) { rows().forEach((r) => r.pop()); draw(); } } }) : null,
         link ? make('button', { type: 'button', textContent: 'Create pages for empty addresses', onclick: () => { fillAddresses(rows(), link.key); draw(); } }) : null,
@@ -459,8 +478,8 @@ function photosField(field, data) {
             name.setAttribute('aria-label', (field.itemName || 'Publisher name') + ' ' + (i + 1));
             link.setAttribute('aria-label', 'Link ' + (i + 1));
             const move = (label, text, to) => { const b = make('button', { type: 'button', textContent: label, disabled: to < 0 || to >= rows().length, onclick: () => { rows().splice(to, 0, rows().splice(i, 1)[0]); draw(); } }); b.setAttribute('aria-label', text + ' ' + p.name); return b; };
-            return make('div', { className: 'logo' }, make('img', { src: imageUrl(p.image), alt: '', loading: 'lazy' }), name, link,
-                make('div', { className: 'tools' }, make('button', { type: 'button', textContent: 'Page', onclick: async () => { const a = await choosePage(p.link, p.name); if (a) { p.link = link.value = a; } } }), move('←', 'Move earlier', i - 1), move('→', 'Move later', i + 1), make('button', { type: 'button', textContent: 'Delete', onclick: () => { rows().splice(i, 1); draw(); } })));
+            return make('div', { className: 'logo' }, make('img', { src: imageUrl(p.image), alt: '', loading: 'lazy' }), name, field.noLink ? null : link,
+                make('div', { className: 'tools' }, field.noLink ? null : make('button', { type: 'button', textContent: 'Page', onclick: async () => { const a = await choosePage(p.link, p.name); if (a) { p.link = link.value = a; } } }), move('←', 'Move earlier', i - 1), move('→', 'Move later', i + 1), make('button', { type: 'button', textContent: 'Delete', onclick: () => { rows().splice(i, 1); draw(); } })));
         }));
     }
     const drop = make('div', { className: 'drop' }, make('button', { type: 'button', className: 'main', textContent: 'Upload photos', onclick: async () => add(await pickFiles('image/png,image/jpeg,image/webp,image/gif', true)) }), make('p', { className: 'help', textContent: 'You can choose many photos at once, or drag them here.' }));
@@ -527,7 +546,9 @@ function check(section, data) {
             continue;
         }
         if (!Array.isArray(data[f.key])) continue;
-        if (!f.fixed) data[f.key] = data[f.key].filter((r) => Object.entries(r).some(([k, v]) => k !== 'icon' && String(v).trim()));
+        if (f.needOne && !data[f.key].length) return 'Please keep at least one photo.';
+        if (!f.fixed) data[f.key] = data[f.key].filter((r) => Object.entries(r).some(([k, v]) => k !== 'icon' && k !== 'sub' && String(v).trim()));
+        if (f.groups && data[f.key].some((r) => !r.label.trim())) return 'Every menu row needs a name.';
         for (const [i, r] of data[f.key].entries()) if (badLink(r.link) || badLink(r.url)) return f.label + ', row ' + (i + 1) + ': the link should start with https://';
         if ((section.id === 'events' || section.id === 'news') && data[f.key].some((r) => !r.title.trim())) return 'Every row needs a title.';
     }

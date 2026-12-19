@@ -26,6 +26,13 @@ Every page has the same top bar, logo, menu, footer and contact details. Only th
 - **Link to a page:** use the **Page** button beside any web address. To open another website instead, paste its full address (https://...).
 - **Delete a page:** open it and choose **Delete page**.
 
+## Menu drop-downs
+Open **Logo and menu** and choose **Add under** beside a menu name. Type the name and choose **Save**; its page is created for you.
+On a computer the list opens when the mouse is over the menu name. On a phone, tap the small arrow.
+
+## Main photos
+Open **Main photos** and upload one or more. With two or more, each stays for 4 seconds and then the next slides in. Use the arrows to change the order.
+
 ## Excel sheets
 Type in the sheet, paste cells copied from Excel, or use **Download as Excel**, fill in the file and **Upload Excel file**.
 Keep the headings in the first row and save as `.xlsx`.

@@ -137,7 +137,7 @@
         setImage('.footer-logo', c.header.logo);
         setText('.logo-area h1', c.header.title);
         setText('.logo-area p', c.header.subtitle);
-        $('.nav-links').replaceChildren(...c.header.menu.map((m) => { const li = el('li'); li.append(makeLink(m)); return li; }));
+        buildMenu(c.header.menu);
 
         setText('.brand-col .brand-title', c.footer.title);
         setText('.brand-col .brand-subtitle', c.footer.subtitle);
@@ -153,6 +153,99 @@
         if (/^https:\/\/www\.google\.com\/maps\//.test(c.footer.mapUrl) && map.getAttribute('src') !== c.footer.mapUrl) map.src = c.footer.mapUrl;
 
         if (pageSlug !== null) showPage(c); else showHome(c);
+    }
+
+    /* ---------- Menu with drop-downs ---------- */
+    /* Rows marked "sub" belong under the main menu name above them. */
+    function closeMenus(except) {
+        $$('.nav-links > li.open').forEach((li) => {
+            if (li === except) return;
+            li.classList.remove('open');
+            $('.menu-arrow', li).setAttribute('aria-expanded', 'false');
+        });
+    }
+    function openMenu(li) {
+        closeMenus(li);
+        const list = $('.submenu', li);
+        list.classList.remove('to-left');
+        li.classList.add('open');
+        $('.menu-arrow', li).setAttribute('aria-expanded', 'true');
+        if (list.getBoundingClientRect().right > document.documentElement.clientWidth - 8) list.classList.add('to-left');
+    }
+    function buildMenu(rows) {
+        const groups = [];
+        rows.forEach((row) => { if (row.sub && groups.length) groups[groups.length - 1].subs.push(row); else groups.push({ row, subs: [] }); });
+        $('.nav-links').replaceChildren(...groups.map((g) => {
+            const li = el('li');
+            li.append(makeLink(g.row));
+            if (!g.subs.length) return li;
+            const arrow = el('button', 'menu-arrow'), list = el('ul', 'submenu');
+            arrow.type = 'button';
+            arrow.setAttribute('aria-label', 'Show more under ' + g.row.label);
+            arrow.setAttribute('aria-expanded', 'false');
+            g.subs.forEach((s) => { const item = el('li'); item.append(makeLink(s)); list.append(item); });
+            li.append(arrow, list);
+            /* Mouse: open on hover. Touch and keyboard: use the arrow. */
+            li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') openMenu(li); });
+            li.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') closeMenus(); });
+            let byMouse = false;
+            arrow.addEventListener('pointerdown', (e) => { byMouse = e.pointerType === 'mouse'; });
+            arrow.addEventListener('click', () => {
+                if (byMouse) openMenu(li); else if (li.classList.contains('open')) closeMenus(); else openMenu(li);
+                byMouse = false;
+            });
+            li.addEventListener('focusout', (e) => { if (e.relatedTarget && !li.contains(e.relatedTarget)) closeMenus(); });
+            return li;
+        }));
+    }
+    document.addEventListener('click', (e) => { if (!e.target.closest('.nav-links')) closeMenus(); });
+    document.addEventListener('keydown', (e) => {
+        const li = e.key === 'Escape' && $('.nav-links > li.open');
+        if (!li) return;
+        if (li.contains(document.activeElement)) $('.menu-arrow', li).focus();
+        closeMenus();
+    });
+
+    /* ---------- Main photo: each photo stays 4 seconds, then the next one slides in ---------- */
+    const STAY = 4000, SLIDE = 800;
+    let slideTimer = null;
+    function showSlides(list) {
+        clearTimeout(slideTimer);
+        const first = $('.hero-img');
+        $$('.hero-slide').forEach((n) => n.remove());
+        first.getAnimations().forEach((a) => a.cancel());
+        first.style.transform = '';
+        if (!list.length) return;
+        setImage('.hero-img', list[0].image);
+        first.alt = list[0].name || 'University of Madras';
+        if (list.length < 2) return;
+        const slides = [first].concat(list.slice(1).map((p) => {
+            const img = el('img', 'hero-img hero-slide');
+            img.alt = p.name || '';
+            img.src = imageUrl(p.image);
+            img.style.transform = 'translateX(100%)';
+            img.setAttribute('aria-hidden', 'true');
+            first.parentNode.append(img);
+            return img;
+        }));
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let now = 0;
+        function next() {
+            let to = (now + 1) % slides.length;
+            /* A photo that has not loaded (or is missing) is skipped. */
+            while (to !== now && !(slides[to].complete && slides[to].naturalWidth)) to = (to + 1) % slides.length;
+            if (to === now || document.hidden) { slideTimer = setTimeout(next, STAY); return; }
+            const out = slides[now], into = slides[to], timing = { duration: calm ? 0 : SLIDE, easing: 'ease-in-out' };
+            out.style.transform = 'translateX(100%)';
+            into.style.transform = 'translateX(0)';
+            out.setAttribute('aria-hidden', 'true');
+            into.removeAttribute('aria-hidden');
+            out.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], timing);
+            into.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], timing);
+            now = to;
+            slideTimer = setTimeout(next, STAY + timing.duration);
+        }
+        slideTimer = setTimeout(next, STAY);
     }
 
     /* ---------- Pages made in the admin portal ---------- */
@@ -225,7 +318,7 @@
     }
 
     function showHome(c) {
-        setImage('.hero-img', c.hero.image);
+        showSlides(c.hero.images.filter((p) => p.image));
 
         ['catalog', 'onos', 'etd'].forEach((key, i) => {
             const tab = c.search.tabs[i];

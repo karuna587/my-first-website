@@ -1140,6 +1140,28 @@
         }
 
         /* Items added from the admin portal inside Upcoming Events / News & Announcements */
+        /* Drop-down under a menu name */
+        .nav-links li { position: relative; display: flex; align-items: center; }
+        .menu-arrow { background: none; border: 0; padding: 0.3rem 0.35rem; margin-left: 0.1rem; color: inherit; font: inherit; line-height: 1; cursor: pointer; }
+        .menu-arrow::before { content: ''; display: block; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
+        li.open > .menu-arrow::before { transform: translateY(2px) rotate(225deg); }
+        .submenu { display: none; position: absolute; top: 100%; left: -1rem; z-index: 200; min-width: 230px; max-width: 320px; list-style: none; background: #ffffff; border-top: 3px solid var(--accent-orange); border-radius: 0 0 6px 6px; box-shadow: 0 10px 25px rgba(0,0,0,0.18); padding: 0.4rem 0; }
+        .submenu.to-left { left: auto; right: -1rem; }
+        li.open > .submenu { display: block; }
+        .nav-links .submenu li { display: block; }
+        .nav-links .submenu a { display: block; padding: 0.55rem 1.1rem; font-size: 0.95rem; color: var(--text-dark); white-space: normal; }
+        .nav-links .submenu a:hover, .nav-links .submenu a:focus-visible { background: #f1f5f9; color: var(--accent-orange); }
+
+        @media (max-width: 900px) {
+            .main-header nav { position: relative; width: 100%; }
+            .nav-links li { position: static; }
+            .search-input-group input { min-width: 0; }
+            .nav-links .submenu, .nav-links .submenu.to-left { left: 0; right: 0; max-width: none; }
+        }
+
+        /* Main photo slideshow */
+        .hero-section .hero-slide { position: absolute; top: 0; left: 0; }
+
         .carousel-viewport { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
         .info-card-box { min-width: 0; overflow-wrap: anywhere; }
         .info-list { list-style: none; }
@@ -1853,7 +1875,7 @@
         }
     </script>
     <!-- Loads the text and photos saved from the admin portal (content.json) -->
-    <script src="upgrade-content.js?v=2"></script>
-    <script src="site-content.js?v=2"></script>
+    <script src="upgrade-content.js?v=3"></script>
+    <script src="site-content.js?v=3"></script>
 </body>
 </html>
