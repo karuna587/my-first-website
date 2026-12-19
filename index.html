@@ -10,6 +10,7 @@
         :root {
             --primary-blue: #0b3c5d;
             --header-blue: #0d2b45;
+            --research-blue: #0b3c5d; /* Research, Faculty and UNOM book areas */
             --accent-orange: #d97706;
             --bg-light: #f8fafc;
             --bg-card: #ffffff;
@@ -403,7 +404,7 @@
             border-top: 3px solid var(--accent-orange);
         }
         .research-metrics-bg h2 {
-            color: var(--header-blue);
+            color: var(--research-blue);
         }
         .research-metrics-bg p.subtitle {
             font-size: 0.95rem;
@@ -413,10 +414,10 @@
         .db-switch { display: inline-flex; background: #dbe4ed; border-radius: 40px; padding: 5px; margin-bottom: 2rem; }
         .db-switch button { border: 0; background: none; border-radius: 40px; padding: 0.7rem 2.1rem; font: inherit; font-size: 1.1rem; font-weight: 700; color: #334155; cursor: pointer; transition: background-color 0.25s, color 0.25s; }
         .db-switch button:hover { color: var(--primary-blue); }
-        .db-switch button[aria-pressed="true"] { background: var(--header-blue); color: #ffffff; }
+        .db-switch button[aria-pressed="true"] { background: var(--research-blue); color: #ffffff; }
         .db-switch button[data-db="wos"][aria-pressed="true"] { background: var(--terracotta); }
         .db-switch button:focus-visible { outline: 3px solid var(--gold-amber); outline-offset: 2px; }
-        .db-numbers { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 760px; margin: 0 auto; color: var(--header-blue); animation: db-show 0.35s ease-out; }
+        .db-numbers { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 760px; margin: 0 auto; color: var(--research-blue); animation: db-show 0.35s ease-out; }
         .db-numbers.wos { color: var(--terracotta); }
         .db-numbers[hidden] { display: none; }
         .db-numbers .number { display: block; font-size: 2.5rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -456,7 +457,7 @@
             flex-direction: column;
         }
         .duo-banner {
-            background-color: var(--header-blue);
+            background-color: var(--research-blue);
             color: #ffffff;
             padding: 0.75rem 1rem;
             font-size: 1.05rem;
@@ -464,7 +465,7 @@
             text-align: center;
         }
         .duo-banner.right-banner {
-            background-color: var(--header-blue);
+            background-color: var(--research-blue);
             text-align: center;
         }
         .duo-viewport {
@@ -564,7 +565,7 @@
         }
         .unom-book-card .book-code {
             font-size: 0.72rem;
-            color: var(--header-blue);
+            color: var(--research-blue);
             font-weight: 700;
             margin-top: 6px;
             line-height: 1.2;
