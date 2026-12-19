@@ -396,18 +396,18 @@
            6. Research Publications Metrics Section
         ------------------------------------------------------------- */
         .research-metrics-bg {
-            background-color: var(--header-blue);
-            color: #ffffff;
+            background-color: #ffffff;
+            color: var(--text-dark);
             padding: 3.5rem 1rem;
             text-align: center;
             border-top: 3px solid var(--accent-orange);
         }
         .research-metrics-bg h2 {
-            color: #ffffff;
+            color: var(--primary-blue);
         }
         .research-metrics-bg p.subtitle {
             font-size: 0.95rem;
-            color: #cbd5e1;
+            color: #475569;
             margin-bottom: 2.5rem;
         }
         .metrics-flex {
@@ -424,9 +424,9 @@
             background: #ffffff;
             border-radius: 12px;
             overflow: hidden;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
             color: var(--text-dark);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--border-color);
         }
         .metric-header {
             padding: 0.9rem;
@@ -1145,7 +1145,7 @@
         .menu-arrow { background: none; border: 0; padding: 0.3rem 0.35rem; margin-left: 0.1rem; color: inherit; font: inherit; line-height: 1; cursor: pointer; }
         .menu-arrow::before { content: ''; display: block; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
         li.open > .menu-arrow::before { transform: translateY(2px) rotate(225deg); }
-        .submenu { display: none; position: absolute; top: 100%; left: -1rem; z-index: 200; min-width: 230px; max-width: 320px; list-style: none; background: #ffffff; border-top: 3px solid var(--accent-orange); border-radius: 0 0 6px 6px; box-shadow: 0 10px 25px rgba(0,0,0,0.18); padding: 0.4rem 0; }
+        .submenu { display: none; position: absolute; top: 100%; left: -1rem; z-index: 200; min-width: 230px; max-width: 320px; list-style: none; background: #ffffff; border-top: 3px solid var(--accent-orange); border-radius: 0 0 6px 6px; box-shadow: 0 10px 25px rgba(0,0,0,0.18); padding: 0.4rem 0; max-height: 70vh; overflow-y: auto; }
         .submenu.to-left { left: auto; right: -1rem; }
         li.open > .submenu { display: block; }
         .nav-links .submenu li { display: block; }
@@ -1176,6 +1176,9 @@
         .site-page-inner { max-width: 1000px; margin: 0 auto; overflow-wrap: break-word; }
         .site-page h1 { font-size: 1.8rem; line-height: 1.25; color: var(--primary-blue); margin-bottom: 2rem; }
         .site-page h1::after { content: ''; display: block; width: 50px; height: 3px; margin-top: 0.6rem; border-radius: 3px; background: var(--accent-orange); }
+        .page-path { font-size: 0.92rem; margin-bottom: 0.6rem; color: #475569; }
+        .page-path a { color: var(--primary-blue); font-weight: 600; text-decoration: underline; }
+        .topic-note { display: inline-block; font-size: 0.84rem; font-weight: 600; background: #fef3c7; color: #78350f; padding: 0.15rem 0.6rem; margin-bottom: 0.5rem; }
         .page-block { margin-bottom: 2.25rem; }
         .page-block h2 { font-size: 1.25rem; color: var(--primary-blue); margin-bottom: 0.6rem; }
         .page-block p { margin-bottom: 0.9rem; line-height: 1.8; white-space: pre-line; }
@@ -1875,7 +1878,7 @@
         }
     </script>
     <!-- Loads the text and photos saved from the admin portal (content.json) -->
-    <script src="upgrade-content.js?v=3"></script>
-    <script src="site-content.js?v=3"></script>
+    <script src="upgrade-content.js?v=4"></script>
+    <script src="site-content.js?v=4"></script>
 </body>
 </html>

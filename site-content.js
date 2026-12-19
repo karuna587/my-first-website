@@ -7,6 +7,7 @@
     const query = new URLSearchParams(location.search);
     const editMode = query.has('edit') && window.parent !== window;
     const pageSlug = query.get('page');
+    const partSlug = query.get('part');
     let imageUrl = (path) => path;
 
     function el(tag, className, text) {
@@ -137,7 +138,7 @@
         setImage('.footer-logo', c.header.logo);
         setText('.logo-area h1', c.header.title);
         setText('.logo-area p', c.header.subtitle);
-        buildMenu(c.header.menu);
+        buildMenu(c);
 
         setText('.brand-col .brand-title', c.footer.title);
         setText('.brand-col .brand-subtitle', c.footer.subtitle);
@@ -172,9 +173,14 @@
         $('.menu-arrow', li).setAttribute('aria-expanded', 'true');
         if (list.getBoundingClientRect().right > document.documentElement.clientWidth - 8) list.classList.add('to-left');
     }
-    function buildMenu(rows) {
-        const groups = [];
+    function buildMenu(c) {
+        const rows = c.header.menu, groups = [];
         rows.forEach((row) => { if (row.sub && groups.length) groups[groups.length - 1].subs.push(row); else groups.push({ row, subs: [] }); });
+        /* The headings inside a menu page come first, in the order they were added. */
+        groups.forEach((g) => {
+            const page = c.pages.find((p) => g.row.url === window.PAGE_ADDRESS + p.slug);
+            if (page) g.subs = window.pageTopics(page).topics.map((t) => ({ label: t.title, url: t.address })).concat(g.subs);
+        });
         $('.nav-links').replaceChildren(...groups.map((g) => {
             const li = el('li');
             li.append(makeLink(g.row));
@@ -304,8 +310,28 @@
             $('.site-footer').before(main);
         }
         const page = c.pages.find((p) => p.slug === pageSlug), inner = el('div', 'site-page-inner');
-        inner.append(el('h1', '', page ? page.title : 'Page not found'));
-        if (page) page.blocks.forEach((b) => inner.append(pageBlock(b)));
+        const split = page && window.isMenuPage(c, page.slug) ? window.pageTopics(page) : null;
+        const topic = split && split.topics.find((t) => t.slug === partSlug);
+        const title = topic ? topic.title : page ? page.title : 'Page not found';
+        if (topic) {
+            const path = el('p', 'page-path');
+            path.append(makeLink({ label: page.title, url: window.PAGE_ADDRESS + page.slug }), ' / ' + topic.title);
+            inner.append(path);
+        }
+        inner.append(el('h1', '', title));
+        if (topic) topic.blocks.forEach((b, i) => inner.append(pageBlock(i ? b : { ...b, heading: '' })));
+        else if (split && split.topics.length) {
+            split.intro.forEach((b) => inner.append(pageBlock(b)));
+            if (editMode) split.topics.forEach((t) => {
+                inner.append(el('div', 'topic-note', 'Opens as its own page from the menu'));
+                t.blocks.forEach((b) => inner.append(pageBlock(b)));
+            });
+            else {
+                const list = el('ul', 'page-links');
+                split.topics.forEach((t) => { const li = el('li'); li.append(makeLink({ label: t.title, url: t.address })); list.append(li); });
+                inner.append(list);
+            }
+        } else if (page) page.blocks.forEach((b) => inner.append(pageBlock(b)));
         else {
             const p = el('p', '', 'This page is not available. '), a = el('a', '', 'Go to the home page');
             a.href = 'index.html';
@@ -314,7 +340,7 @@
             inner.append(p);
         }
         main.replaceChildren(inner);
-        document.title = (page ? page.title : 'Page not found') + ' - Chepauk Campus Library';
+        document.title = title + ' - Chepauk Campus Library';
     }
 
     function showHome(c) {

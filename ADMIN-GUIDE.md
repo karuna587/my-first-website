@@ -27,7 +27,13 @@ Every page has the same top bar, logo, menu, footer and contact details. Only th
 - **Delete a page:** open it and choose **Delete page**.
 
 ## Menu drop-downs
-Open **Logo and menu** and choose **Add under** beside a menu name. Type the name and choose **Save**; its page is created for you.
+1. Choose About Us, Resources, Services or Contact Us under **Pages**.
+2. Add a part, such as Text, and give it a heading, such as Library Hours.
+3. Save. The heading shows under that menu name and opens as its own page. The order is the order you added them; use the arrows to change it.
+
+A part without a heading stays on the same page as the part above it.
+
+To put any other page in a list, open **Logo and menu** and choose **Add under** beside a menu name. Type the name and choose **Save**; its page is created for you.
 On a computer the list opens when the mouse is over the menu name. On a phone, tap the small arrow.
 
 ## Main photos

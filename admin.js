@@ -21,7 +21,7 @@ const ICONS = { 'fa-book': 'Book', 'fa-tablet-screen-button': 'Tablet', 'fa-book
 const SECTIONS = [
     { id: 'topbar', name: 'Top bar', at: ['.top-bar'], fields: [text('hoursLabel', 'Label'), text('hours', 'Opening hours'), linkRows('links', 'Links on the right side')] },
     { id: 'header', name: 'Logo and menu', at: ['.main-header'], fields: [{ key: 'logo', label: 'Logo', type: 'image' }, text('title', 'Title'), text('subtitle', 'Subtitle'),
-        { key: 'menu', label: 'Menu', type: 'sheet', groups: true, help: 'Use “Add under” to put names in the drop-down of a menu name. Each name gets its own page when you save, or paste a full address such as https://...', columns: [text('label', 'Name', { wide: 1 }), { key: 'url', label: 'Web address', type: 'link' }] }] },
+        { key: 'menu', label: 'Menu', type: 'sheet', groups: true, help: 'The headings inside a page show in the drop-down by themselves. Use “Add under” to put other names there. Each name gets its own page when you save, or paste a full address such as https://...', columns: [text('label', 'Name', { wide: 1 }), { key: 'url', label: 'Web address', type: 'link' }] }] },
     { id: 'hero', name: 'Main photos', at: ['.hero-section'], fields: [{ key: 'images', label: 'Photos', type: 'photos', itemName: 'Description', max: 1920, noLink: true, needOne: true, help: 'With two or more photos, each one stays for 4 seconds and then the next one slides in. Wide photos look best.' }] },
     { id: 'search', name: 'Search box', at: ['.search-card'], fields: [{ key: 'tabs', label: 'Search tabs', type: 'sheet', fixed: true, help: 'Separate the filters with commas.', columns: [text('tab', 'Tab name'), text('placeholder', 'Text inside the box', { wide: 1 }), { key: 'options', label: 'Filters', type: 'long' }] }] },
     { id: 'events', name: 'Upcoming Events', at: ['.info-card-box', 0], fields: [heading, infoSheet('Upcoming Events'), text('emptyText', 'Message when there are no events')] },
@@ -555,7 +555,8 @@ function check(section, data) {
     return '';
 }
 
-const pageSection = (page) => ({ id: 'page', name: 'Page: ' + page.title, page: page.slug, fields: [text('title', 'Page name', { required: 1 }), { key: 'blocks', label: 'Page content', type: 'blocks' }] });
+const pageSection = (page) => ({ id: 'page', name: 'Page: ' + page.title, page: page.slug, fields: [text('title', 'Page name', { required: 1 }), { key: 'blocks', label: 'Page content', type: 'blocks',
+    help: isMenuPage(content, page.slug) ? 'Every part with a heading opens as its own page. The headings show under “' + page.title + '” in the menu, in this order. Leave the heading empty to keep a part on the same page as the one above it.' : '' }] });
 function openPage(slug) {
     const page = content.pages.find((p) => p.slug === slug);
     if (page) openEditor(pageSection(page));
