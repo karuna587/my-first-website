@@ -72,44 +72,105 @@
         return card;
     }
 
-    function infoCard(box, data) {
-        box.replaceChildren(el('h3', '', data.heading));
-        if (!data.items.length) { box.append(el('p', '', data.emptyText)); return; }
-        /* Two items show at a time. The box keeps its size, and the rest are reached by scrolling. */
-        const list = el('ul', 'info-list'), SHOWN = 2, MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-        data.items.forEach((item) => {
-            const li = el('li'), text = el('div', 'info-text'), day = /^\d{4}-(\d\d)-(\d\d)$/.exec(item.date);
-            if (day) {
-                const tile = el('div', 'info-day');
-                tile.title = showDate(item.date);
-                tile.append(el('span', '', MONTHS[day[1] - 1]), el('strong', '', String(Number(day[2]))));
-                li.append(tile);
-            } else if (item.date) text.append(el('span', 'info-date', showDate(item.date)));
-            const title = item.link ? setLink(el('a'), item.link) : el('span');
-            title.className = 'info-title';
-            title.textContent = title.title = item.title.trim();
-            text.append(title);
-            if (item.description) {
-                /* Long details end in "..."; a click shows all of them. */
-                const details = el('button', 'info-details', item.description.trim());
-                details.type = 'button';
-                details.title = 'Show all the details';
-                details.setAttribute('aria-expanded', 'false');
-                details.addEventListener('click', () => {
-                    details.setAttribute('aria-expanded', String(li.classList.toggle('full')));
-                    li.scrollIntoView({ block: 'nearest' });
-                });
-                text.append(details);
-            }
-            li.append(text);
-            list.append(li);
-        });
-        if (data.items.length > SHOWN) {
-            $('h3', box).append(el('span', 'info-count', (data.items.length - SHOWN) + ' more \u2193'));
-            list.tabIndex = 0;
-            list.setAttribute('aria-label', data.heading);
-        }
-        box.append(list);
+    /* Events and news in one thin moving line. A click on an item shows its details below. */
+    function newsIcon(name) {
+        const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+        svg.setAttribute('viewBox', '0 0 16 16');
+        svg.setAttribute('width', '16');
+        svg.setAttribute('height', '16');
+        svg.setAttribute('aria-hidden', 'true');
+        path.setAttribute('d', { pause: 'M4 2h3v12H4zM9 2h3v12H9z', play: 'M4 2l10 6-10 6z', close: 'M3 4.4L4.4 3 8 6.6 11.6 3 13 4.4 9.4 8 13 11.6 11.6 13 8 9.4 4.4 13 3 11.6 6.6 8z' }[name]);
+        path.setAttribute('fill', 'currentColor');
+        svg.append(path);
+        return svg;
+    }
+    let newsSize = null;
+    function newsLine(groups) {
+        const bar = $('#newsBar'), view = $('.news-view', bar), track = el('div', 'news-track'), details = el('div', 'news-details');
+        const still = editMode || matchMedia('(prefers-reduced-motion: reduce)').matches, any = groups.some((g) => g.items.length);
+        if (newsSize) newsSize.disconnect();
+        $$('.news-line > .news-button, .news-details', bar).forEach((n) => n.remove());
+        bar.classList.remove('paused');
+        bar.classList.toggle('still', still);
+        details.hidden = true;
+        details.id = 'newsDetails';
+        details.setAttribute('aria-live', 'polite');
+        const round = (icon, label, run) => {
+            const b = el('button', 'news-button');
+            b.type = 'button';
+            b.append(newsIcon(icon));
+            b.setAttribute('aria-label', label);
+            b.addEventListener('click', run);
+            return b;
+        };
+        let open = null;
+        const mark = () => $$('.news-item', track).forEach((b) => b.setAttribute('aria-expanded', String(b.item === open)));
+        const close = () => { open = null; details.hidden = true; bar.classList.remove('paused'); if (hold) hold(false); mark(); };
+        const show = (item) => {
+            if (open === item) { close(); return; }
+            open = item;
+            const text = el('div'), date = showDate(item.date);
+            text.append(el('strong', '', (date ? date + ': ' : '') + item.title.trim()));
+            if ((item.description || '').trim()) text.append(el('br'), item.description.trim());
+            if (item.link) text.append(el('br'), setLink(el('a', '', 'Open the link'), item.link));
+            details.replaceChildren(text, round('close', 'Close the details', close));
+            details.hidden = false;
+            if (hold) hold(true);
+            mark();
+        };
+        const group = (g, copy) => {
+            const box = el('div', copy ? 'info-card-box copy' : 'info-card-box');
+            box.append(el('span', 'news-heading', g.heading));
+            g.items.forEach((item) => {
+                const b = el('button', 'news-item'), date = showDate(item.date);
+                b.type = 'button';
+                b.item = item;
+                /* The year is in the details; the line shows only day and month. */
+                if (date) b.append(el('span', '', /^\d{4}-\d\d-\d\d$/.test(item.date) ? date.replace(/,?\s*\d{4}$/, '') : date));
+                b.append(item.title.trim());
+                b.setAttribute('aria-expanded', 'false');
+                b.setAttribute('aria-controls', 'newsDetails');
+                if (copy) b.tabIndex = -1;
+                b.addEventListener('click', () => show(item));
+                box.append(b);
+            });
+            if (!g.items.length) box.append(el('span', 'news-empty', g.emptyText));
+            if (copy) box.setAttribute('aria-hidden', 'true');
+            return box;
+        };
+        /* A heading with nothing under it is left out, unless both are empty. */
+        const shown = editMode || !any ? groups : groups.filter((g) => g.items.length);
+        track.append(...shown.map((g) => group(g, false)));
+        view.replaceChildren(track);
+        bar.append(details);
+        let hold = null;
+        if (still) return;
+        let stopped = false;
+        const button = round('pause', 'Stop the moving line', () => hold(!stopped));
+        hold = (stop) => {
+            stopped = stop;
+            bar.classList.toggle('paused', stop);
+            button.replaceChildren(newsIcon(stop ? 'play' : 'pause'));
+            button.setAttribute('aria-label', stop ? 'Start the moving line' : 'Stop the moving line');
+        };
+        $('.news-line', bar).append(button);
+        /* Enough copies are added to fill the line, so no gap is seen. */
+        const own = track.children.length;
+        const fit = () => {
+            let one = 0;
+            for (let i = 0; i < own; i++) one += track.children[i].getBoundingClientRect().width;
+            if (!one) return;
+            const rounds = Math.ceil(view.clientWidth / one) + 1;
+            while (track.children.length > own * rounds) track.lastChild.remove();
+            while (track.children.length < own * rounds) shown.forEach((g) => track.append(group(g, true)));
+            track.style.setProperty('--one-round', one + 'px');
+            track.style.animationDuration = one / 45 + 's';
+            track.classList.add('move');
+            mark();
+        };
+        newsSize = new ResizeObserver(fit);
+        newsSize.observe(view);
+        newsSize.observe(track.firstChild);
     }
 
     /* Publisher logos in publisher-logos.webp, in order: short name in content.json, full name shown. */
@@ -418,9 +479,7 @@
             if (btn.classList.contains('active')) switchSearchTab(key, btn);
         });
 
-        const boxes = $$('.info-card-box');
-        infoCard(boxes[0], c.events);
-        infoCard(boxes[1], c.news);
+        newsLine([c.events, c.news]);
 
         setText('.section-title-main', c.arrivals.heading);
         arrivals = c.arrivals.items;
