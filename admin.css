@@ -128,3 +128,9 @@ table.sheet { border-collapse: separate; border-spacing: 0; min-width: 100%; fon
 .switch .knob::after { content: ""; position: absolute; top: 3px; left: 17px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
 .switch[aria-checked="false"] .knob { background: #94a3b8; }
 .switch[aria-checked="false"] .knob::after { left: 3px; }
+/* Website theme */
+#themes button { display: flex; align-items: center; gap: .6rem; min-height: 40px; }
+#themes .colours { flex: none; display: flex; border: 1px solid #94a3b8; border-radius: 4px; overflow: hidden; }
+#themes .colours i { width: 11px; height: 22px; }
+#themes .name { flex: 1; }
+#themes .used { font-size: .78rem; font-weight: 700; color: #14532d; white-space: nowrap; }

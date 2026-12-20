@@ -876,6 +876,25 @@ function showSwitch(s) {
     draw();
     return b;
 }
+/* Theme of the whole website. Visitors see it after publishing. */
+const THEMES = [['classic', 'Original', ['#0b3c5d', '#f8fafc', '#d97706']], ['green', 'F. Green Campus', ['#14532d', '#f2f7ee', '#65a30d']], ['newspaper', 'G. Newspaper', ['#111111', '#ffffff', '#c81e1e']]];
+const themeNow = () => (THEMES.some(([id]) => id === content.theme) ? content.theme : 'classic');
+function listThemes() {
+    $('themes').replaceChildren(...THEMES.map(([id, name, colours]) => {
+        const on = !!content && id === themeNow();
+        const b = make('button', { type: 'button', className: on ? 'on' : '' }, make('span', { className: 'colours' }, ...colours.map((c) => { const i = make('i'); i.style.background = c; return i; })), make('span', { className: 'name', textContent: name }), on ? make('span', { className: 'used', textContent: 'In use' }) : null);
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(on));
+        b.onclick = async () => {
+            if (!content || id === themeNow()) return;
+            content.theme = id;
+            listThemes();
+            $('themes').querySelector('.on').focus();
+            await keepChange(name + ' is in the preview. Choose “Publish to website” to show it to visitors.');
+        };
+        return make('li', {}, b);
+    }));
+}
 $('sections').append(...SECTIONS.map((s) => make('li', {}, make('button', { type: 'button', textContent: s.name, onclick: () => {
     if (!content) return;
     show(SHARED.includes(s.id) ? current : null, () => {
@@ -919,6 +938,7 @@ $('addPage').onclick = async () => {
         if (!content.journals) content.journals = live.journals;
         upgradeContent(content);
         switches.forEach((draw) => draw());
+        listThemes();
         preview.addEventListener('load', setUpPreview);
         current = undefined;
         show(null);

@@ -258,7 +258,11 @@
         const hours = $('.top-left');
         hours.replaceChildren(el('strong', '', c.topbar.hoursLabel), ' ' + c.topbar.hours);
         const login = $('#loginLink');
-        $('.top-right').replaceChildren(...c.topbar.links.map(makeLink), login);
+        $('.top-right').replaceChildren($('#nightButton'), ...c.topbar.links.map(makeLink), login);
+        window.SiteTheme.use(c.theme);
+        /* The Green Campus theme shows the library name beside the photo. */
+        const searchArea = $('.search-widget-container');
+        if (searchArea) searchArea.dataset.title = c.header.subtitle.toLowerCase().replace(/(^|\s)\S/g, (t) => t.toUpperCase());
 
         setImage('.logo-img', c.header.logo);
         setImage('.footer-logo', c.header.logo);
@@ -433,7 +437,7 @@
         if (!main) {
             /* Keep the top bar, logo, menu and footer; replace only the middle. */
             const keep = ['.top-bar', '.main-header', '.site-footer'].map((s) => $(s));
-            Array.from(document.body.children).forEach((n) => { if (!keep.includes(n) && n.tagName !== 'SCRIPT') n.remove(); });
+            Array.from(document.body.children).forEach((n) => { if (!keep.includes(n) && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') n.remove(); });
             main = el('main', 'site-page');
             main.id = 'sitePage';
             $('.site-footer').before(main);

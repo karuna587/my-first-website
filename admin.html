@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex">
     <title>Admin Portal - Chepauk Campus Library</title>
     <script>if (!sessionStorage.getItem('unomAdmin')) location.replace('login.html');</script>
-    <link rel="stylesheet" href="admin.css?v=5">
+    <link rel="stylesheet" href="admin.css?v=6">
 </head>
 <body>
     <header class="bar">
@@ -24,6 +24,7 @@
     </header>
     <div class="work">
         <nav aria-label="Website sections and pages">
+            <h2 id="themeTitle">Website theme</h2><ul id="themes" role="radiogroup" aria-labelledby="themeTitle"></ul>
             <h2>Home page</h2><ul id="sections"></ul>
             <h2>Pages</h2><ul id="pages"></ul>
             <button id="addPage" class="main">Add new page</button>
@@ -37,6 +38,6 @@
     <dialog id="ask"></dialog>
     <div id="toast" role="status"></div>
     <script src="upgrade-content.js?v=4"></script>
-    <script src="admin.js?v=9"></script>
+    <script src="admin.js?v=10"></script>
 </body>
 </html>
