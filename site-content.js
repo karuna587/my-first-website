@@ -75,17 +75,40 @@
     function infoCard(box, data) {
         box.replaceChildren(el('h3', '', data.heading));
         if (!data.items.length) { box.append(el('p', '', data.emptyText)); return; }
-        const list = el('ul', 'info-list');
+        /* Two items show at a time. The box keeps its size, and the rest are reached by scrolling. */
+        const list = el('ul', 'info-list'), SHOWN = 2, MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
         data.items.forEach((item) => {
-            const li = el('li');
-            if (item.date) li.append(el('span', 'info-date', showDate(item.date)));
+            const li = el('li'), text = el('div', 'info-text'), day = /^\d{4}-(\d\d)-(\d\d)$/.exec(item.date);
+            if (day) {
+                const tile = el('div', 'info-day');
+                tile.title = showDate(item.date);
+                tile.append(el('span', '', MONTHS[day[1] - 1]), el('strong', '', String(Number(day[2]))));
+                li.append(tile);
+            } else if (item.date) text.append(el('span', 'info-date', showDate(item.date)));
             const title = item.link ? setLink(el('a'), item.link) : el('span');
             title.className = 'info-title';
-            title.textContent = item.title;
-            li.append(title);
-            if (item.description) li.append(el('p', '', item.description));
+            title.textContent = title.title = item.title.trim();
+            text.append(title);
+            if (item.description) {
+                /* Long details end in "..."; a click shows all of them. */
+                const details = el('button', 'info-details', item.description.trim());
+                details.type = 'button';
+                details.title = 'Show all the details';
+                details.setAttribute('aria-expanded', 'false');
+                details.addEventListener('click', () => {
+                    details.setAttribute('aria-expanded', String(li.classList.toggle('full')));
+                    li.scrollIntoView({ block: 'nearest' });
+                });
+                text.append(details);
+            }
+            li.append(text);
             list.append(li);
         });
+        if (data.items.length > SHOWN) {
+            $('h3', box).append(el('span', 'info-count', (data.items.length - SHOWN) + ' more \u2193'));
+            list.tabIndex = 0;
+            list.setAttribute('aria-label', data.heading);
+        }
         box.append(list);
     }
 
