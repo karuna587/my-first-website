@@ -877,7 +877,7 @@ function showSwitch(s) {
     return b;
 }
 /* Theme of the whole website. Visitors see it after publishing. */
-const THEMES = [['classic', 'Original', ['#0b3c5d', '#f8fafc', '#d97706']], ['green', 'F. Green Campus', ['#14532d', '#f2f7ee', '#65a30d']], ['newspaper', 'G. Newspaper', ['#111111', '#ffffff', '#c81e1e']]];
+const THEMES = [['classic', 'Original', ['#0f172a', '#f8fafc', '#0b3c5d']], ['blue', 'University Blue', ['#0b3c5d', '#deeaf3', '#d97706']]];
 const themeNow = () => (THEMES.some(([id]) => id === content.theme) ? content.theme : 'classic');
 function listThemes() {
     $('themes').replaceChildren(...THEMES.map(([id, name, colours]) => {
