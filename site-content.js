@@ -86,6 +86,12 @@
     }
     let newsSize = null;
     function newsLine(groups) {
+        const area = $('.search-below-events-section');
+        /* Hidden in the admin portal: the area takes no space, and the content below moves up. */
+        groups = groups.filter((g) => !g.data.hidden);
+        area.hidden = !groups.length;
+        area.style.display = groups.length ? '' : 'none';
+        groups = groups.map((g) => ({ ...g.data, id: g.id }));
         const bar = $('#newsBar'), view = $('.news-view', bar), track = el('div', 'news-track'), details = el('div', 'news-details');
         const still = editMode || matchMedia('(prefers-reduced-motion: reduce)').matches, any = groups.some((g) => g.items.length);
         if (newsSize) newsSize.disconnect();
@@ -119,7 +125,7 @@
             mark();
         };
         const group = (g, copy) => {
-            const box = el('div', copy ? 'info-card-box copy' : 'info-card-box');
+            const box = el('div', copy ? 'info-card-box copy' : 'info-card-box for-' + g.id);
             box.append(el('span', 'news-heading', g.heading));
             g.items.forEach((item) => {
                 const b = el('button', 'news-item'), date = showDate(item.date);
@@ -144,7 +150,7 @@
         view.replaceChildren(track);
         bar.append(details);
         let hold = null;
-        if (still) return;
+        if (still || !groups.length) return;
         let stopped = false;
         const button = round('pause', 'Stop the moving line', () => hold(!stopped));
         hold = (stop) => {
@@ -479,7 +485,7 @@
             if (btn.classList.contains('active')) switchSearchTab(key, btn);
         });
 
-        newsLine([c.events, c.news]);
+        newsLine([{ id: 'events', data: c.events }, { id: 'news', data: c.news }]);
 
         setText('.section-title-main', c.arrivals.heading);
         arrivals = c.arrivals.items;

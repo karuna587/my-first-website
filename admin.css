@@ -119,3 +119,12 @@ table.sheet { border-collapse: separate; border-spacing: 0; min-width: 100%; fon
 .link-state span { display: block; font-size: .82rem; color: #475569; max-width: 230px; }
 .link-state a { margin-left: .5rem; font-size: .84rem; color: #0b3c5d; }
 .sheet td:has(+ td + td > .link-state) input { min-width: 340px; }
+/* Show / hide switch beside a section name */
+#sections li:has(.switch) { display: flex; align-items: center; gap: .4rem; }
+#sections li:has(.switch) > button:first-child { flex: 1; min-width: 0; }
+#sections .switch { flex: none; width: auto; display: flex; align-items: center; gap: .4rem; min-height: 36px; padding: .25rem .5rem; font-size: .84rem; font-weight: 600; color: #14532d; background: none; border: 0; border-radius: 6px; cursor: pointer; }
+#sections .switch[aria-checked="false"] { color: #9a3412; }
+.switch .knob { position: relative; width: 34px; height: 20px; border-radius: 10px; background: #15803d; }
+.switch .knob::after { content: ""; position: absolute; top: 3px; left: 17px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.switch[aria-checked="false"] .knob { background: #94a3b8; }
+.switch[aria-checked="false"] .knob::after { left: 3px; }

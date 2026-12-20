@@ -29,8 +29,8 @@ const SECTIONS = [
             text('name', 'Publisher or journal', { wide: 1, also: ['Name', 'Journal Title', 'Journal Name', 'Title', 'Journal', 'Title of the Journal'] }), text('link', 'Web address', { wide: 1, web: 1, also: ['URL', 'Journal URL', 'Link', 'Website', 'Title URL'] }),
             text('publisher', 'Published by (optional)', { also: ['Publisher', 'Publisher Name'] }), text('subject', 'Subject (optional)', { also: ['Subjects', 'Subject Category', 'Category', 'Discipline'] }),
             text('issn', 'ISSN (optional)', { also: ['Online ISSN', 'E-ISSN', 'Print ISSN', 'P-ISSN', 'ISSN Online', 'ISSN Print'] })] }] },
-    { id: 'events', name: 'Upcoming Events', at: ['.info-card-box', 0], fields: [heading, infoSheet('Upcoming Events'), text('emptyText', 'Message when there are no events')] },
-    { id: 'news', name: 'News & Announcements', at: ['.info-card-box', 1], fields: [heading, infoSheet('News and Announcements'), text('emptyText', 'Message when there is no news')] },
+    { id: 'events', name: 'Upcoming Events', canHide: true, at: ['.info-card-box.for-events'], fields: [heading, infoSheet('Upcoming Events'), text('emptyText', 'Message when there are no events')] },
+    { id: 'news', name: 'News & Announcements', canHide: true, at: ['.info-card-box.for-news'], fields: [heading, infoSheet('News and Announcements'), text('emptyText', 'Message when there is no news')] },
     { id: 'arrivals', name: 'New Arrival', at: ['.arrivals-section'], fields: [heading, { key: 'items', label: 'Books', type: 'sheet', file: 'New Arrival', help: 'If you leave the cover empty, the website looks for it online using the ISBN.', columns: [text('title', 'Title', { wide: 1 }), text('author', 'Author', { wide: 1 }), text('callNum', 'Call Num'), text('isbn', 'ISBN'), { key: 'image', label: 'Cover photo', type: 'image' }] }] },
     { id: 'research', name: 'Research Publications', at: ['.research-metrics-bg'], fields: [heading, text('subtitle', 'Subtitle'),
         ...[['scopus', 'Scopus'], ['wos', 'Web of Science']].flatMap(([k, n]) => [['Publications', 'total publications'], ['Citations', 'total citations'], ['HIndex', 'h-index']].map(([s, l]) => text(k + s, n + ': ' + l, { number: 1 })))] },
@@ -123,18 +123,25 @@ function listPages() {
     $('where').textContent = (page ? page.title : 'Home page') + '.';
     $('pages').replaceChildren(...content.pages.map((p) => make('li', {}, make('button', { type: 'button', textContent: p.title, className: p.slug === current ? 'on' : '', onclick: () => show(p.slug, () => openPage(p.slug)) }))));
 }
-function refresh() { preview.contentWindow.SiteContent.apply(content, imageUrl); }
+let markPlaces = null;
+function refresh() { preview.contentWindow.SiteContent.apply(content, imageUrl); if (markPlaces) markPlaces(); }
 function setUpPreview() {
+    markPlaces = null;
     const doc = preview.contentDocument;
     if (!preview.contentWindow.SiteContent) { toast('The preview could not load. Please refresh this page.'); return; }
     refresh();
     doc.head.append(make('style', { textContent: '.can-edit,.can-edit *{cursor:pointer!important}.can-edit.hot{outline:3px solid #f59e0b;outline-offset:-3px}iframe{pointer-events:none}#editChip{position:absolute;z-index:9999;background:#f59e0b;color:#1e1503;font:600 14px system-ui,sans-serif;padding:5px 11px;pointer-events:none}' }));
     const chip = make('div', { id: 'editChip', hidden: true });
     doc.body.append(chip);
-    const places = SECTIONS.map((s) => [doc.querySelectorAll(s.at[0])[s.at[1] || 0], s]).filter(([node]) => node);
-    const pageBox = doc.getElementById('sitePage');
-    if (pageBox) places.push([pageBox, { name: 'this page', page: current }]);
-    places.forEach(([node]) => node.classList.add('can-edit'));
+    let places = [];
+    /* Some parts are drawn again after each change, so they are looked up again. */
+    markPlaces = () => {
+        places = SECTIONS.map((s) => [doc.querySelectorAll(s.at[0])[s.at[1] || 0], s]).filter(([node]) => node);
+        const pageBox = doc.getElementById('sitePage');
+        if (pageBox) places.push([pageBox, { name: 'this page', page: current }]);
+        places.forEach(([node]) => node.classList.add('can-edit'));
+    };
+    markPlaces();
     const find = (target) => places.find(([node]) => node === target.closest('.can-edit'));
     doc.addEventListener('mouseover', (e) => {
         const hit = find(e.target);
@@ -847,6 +854,29 @@ $('discard').onclick = async () => {
     location.reload();
 };
 const SHARED = ['topbar', 'header', 'footer'];
+/* Show or hide a part of the home page. Its content stays saved while it is hidden. */
+const switches = [];
+function showSwitch(s) {
+    const b = make('button', { type: 'button', className: 'switch' });
+    const draw = () => {
+        const on = !(content && content[s.id].hidden);
+        b.replaceChildren(make('span', { className: 'knob' }), on ? 'Shown' : 'Hidden');
+        b.setAttribute('role', 'switch');
+        b.setAttribute('aria-checked', String(on));
+        b.setAttribute('aria-label', 'Show ' + s.name + ' on the website');
+        b.title = on ? 'Click to hide ' + s.name : 'Click to show ' + s.name;
+    };
+    b.onclick = async () => {
+        if (!content) return;
+        if (content[s.id].hidden) delete content[s.id].hidden; else content[s.id].hidden = true;
+        draw();
+        await keepChange(s.name + (content[s.id].hidden ? ' is hidden.' : ' is shown.') + ' Choose “Publish to website” when you are ready.');
+        show(null, () => { const area = preview.contentDocument.querySelector('.search-card'); if (area) area.scrollIntoView({ block: 'center' }); });
+    };
+    switches.push(draw);
+    draw();
+    return b;
+}
 $('sections').append(...SECTIONS.map((s) => make('li', {}, make('button', { type: 'button', textContent: s.name, onclick: () => {
     if (!content) return;
     show(SHARED.includes(s.id) ? current : null, () => {
@@ -854,7 +884,7 @@ $('sections').append(...SECTIONS.map((s) => make('li', {}, make('button', { type
         if (node) node.scrollIntoView({ block: 'center' });
         openEditor(s);
     });
-} }))));
+} }), s.canHide ? showSwitch(s) : null)));
 $('addPage').disabled = true;
 $('addPage').onclick = async () => {
     const name = make('input', { id: 'pageName' });
@@ -888,6 +918,7 @@ $('addPage').onclick = async () => {
         } else { content = live; base = live.updatedAt; }
         if (!content.journals) content.journals = live.journals;
         upgradeContent(content);
+        switches.forEach((draw) => draw());
         preview.addEventListener('load', setUpPreview);
         current = undefined;
         show(null);
