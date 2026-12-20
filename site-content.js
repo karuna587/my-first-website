@@ -520,25 +520,6 @@
             return card;
         });
 
-        setText('.library-resources-bg h2', c.resources.heading);
-        const shown = $('.lib-card.animate-slide') || editMode;
-        $('.lib-grid').replaceChildren(...c.resources.items.map((item) => {
-            const card = el('div', 'lib-card' + (shown ? ' animate-slide' : ''));
-            const icon = el('div', 'lib-icon-box'), info = el('div', 'lib-card-info');
-            icon.append(el('i', 'fa-solid ' + String(item.icon).replace(/[^\w-]/g, '')));
-            info.append(el('div', 'count', item.count), el('div', 'label', item.label));
-            card.append(icon, info);
-            return card;
-        }));
-        if (!shown) {
-            const watcher = new IntersectionObserver((entries) => {
-                if (!entries.some((e) => e.isIntersecting)) return;
-                $$('.lib-card').forEach((card, i) => setTimeout(() => card.classList.add('animate-slide'), i * 100));
-                watcher.disconnect();
-            }, { threshold: 0.2 });
-            watcher.observe($('#libraryResourcesSection'));
-        }
-
         setText('.publisher-section h2', c.publishers.heading);
         fillLoop($('.publisher-carousel-track'), c.publishers.items, 8, 3, (p) => {
             const card = linkCard('publisher-card', p), known = /^(\d\d)\.PNG$/.exec(p.image), n = known ? known[1] - 1 : -1;
