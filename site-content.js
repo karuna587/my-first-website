@@ -511,16 +511,19 @@
             if (j.issn || j.publisher) add('Find in ONOS', onosAddress(j.issn || j.name, j.issn ? 'ISSN' : 'Journal Title'), '');
             return li;
         }
+        /* This note is always shown under the ONOS search box. */
+        const note = el('p', 'onos-note', 'Note: Log in using your INFED account (available at the Library)');
         async function draw() {
             if (searchType !== 'onos') { box.hidden = true; return; }
+            if (box.hidden) { box.replaceChildren(note); box.hidden = false; }
             await load();
+            if (searchType !== 'onos') return;
             const chosen = $('input[name="searchFilter"]:checked'), filter = chosen ? chosen.value : '';
             /* An author or an article title is not the name of a journal. */
-            if (searchType !== 'onos' || !journals.length || /author|article/i.test(filter)) { box.hidden = true; return; }
+            if (!journals.length || /author|article/i.test(filter)) { box.replaceChildren(note); return; }
             const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean), typed = words.join('').length > 1;
-            box.hidden = false;
             if (!typed && !all) {
-                box.replaceChildren(button('See the ONOS publishers (' + journals.length.toLocaleString('en-IN') + ')', () => { all = true; draw(); }));
+                box.replaceChildren(note, button('See the ONOS publishers (' + journals.length.toLocaleString('en-IN') + ')', () => { all = true; draw(); }));
                 return;
             }
             const found = typed ? journals.filter((j) => words.every((w) => j.words.includes(w))) : journals.slice();
@@ -529,7 +532,7 @@
             const list = el('ul', 'journal-list');
             list.append(...found.slice(0, limit).map(row));
             if (found.length > limit) { const li = el('li'); li.append(button('Show more', () => { const top = list.scrollTop; limit += FIRST; draw().then(() => { $('.journal-list').scrollTop = top; }); })); list.append(li); }
-            box.replaceChildren(el('p', '', !found.length ? 'Not in our ONOS list. Press Search to look in ONOS.' : found.length.toLocaleString('en-IN') + (typed ? ' found in our ONOS list' : ' in our ONOS list')), ...(found.length ? [list] : []));
+            box.replaceChildren(note, ...(found.length ? [el('p', '', found.length.toLocaleString('en-IN') + (typed ? ' found in our ONOS list' : ' in our ONOS list')), list] : []));
         }
         const fresh = () => { limit = FIRST; draw(); };
         input.addEventListener('input', fresh);
