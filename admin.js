@@ -110,11 +110,22 @@ function showStatus() {
 const preview = $('preview');
 let current = null;      // slug of the page in the preview, or null for the home page
 let afterLoad = null;
+/* A new address each time the portal opens, so the browser never shows an old saved copy of the website. */
+const FRESH = '&fresh=' + Date.now();
+/* The preview always shows the computer view. On a smaller screen it is made smaller to fit. */
+const VIEW_WIDTH = 1300;
+function fitPreview() {
+    const box = $('previewBox'), scale = box.clientWidth < 700 ? 1 : Math.min(1, box.clientWidth / VIEW_WIDTH);
+    preview.style.width = box.clientWidth / scale + 'px';
+    preview.style.height = box.clientHeight / scale + 'px';
+    preview.style.transform = scale < 1 ? 'scale(' + scale + ')' : 'none';
+}
+new ResizeObserver(fitPreview).observe($('previewBox'));
 function show(slug, then) {
     if (slug === current && preview.contentDocument && preview.contentDocument.getElementById('editChip')) { if (then) then(); return; }
     current = slug;
     afterLoad = then || null;
-    preview.src = 'index.html?edit=1' + (slug === null ? '' : '&page=' + encodeURIComponent(slug));
+    preview.src = 'index.html?edit=1' + FRESH + (slug === null ? '' : '&page=' + encodeURIComponent(slug));
     listPages();
 }
 function listPages() {
@@ -891,6 +902,7 @@ function listThemes() {
             listThemes();
             $('themes').querySelector('.on').focus();
             await keepChange(name + ' is in the preview. Choose “Publish to website” to show it to visitors.');
+            show(null, () => preview.contentWindow.scrollTo(0, 0));
         };
         return make('li', {}, b);
     }));
