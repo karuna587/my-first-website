@@ -29,10 +29,25 @@
         });
         return { intro: intro, topics: topics };
     };
+    /* Dr. S.R. Ranganathan and About University Library each get a page of their own for the
+       "More" button. It starts with the same photo and text. An empty address means no button. */
+    function addMorePages(c) {
+        [c.ranganathan, c.about].forEach((d) => {
+            if (!d || d.link !== undefined) return;
+            let page = c.pages.find((p) => p.title.toLowerCase() === d.heading.trim().toLowerCase());
+            if (!page) {
+                page = window.makePage(c.pages, d.heading);
+                if (d.image) page.blocks.push({ type: 'photo', heading: '', image: d.image, caption: '' });
+                page.blocks.push({ type: 'text', heading: d.tagline, text: d.text.replace(/\n+/g, '\n\n') });
+            }
+            d.link = window.PAGE_ADDRESS + page.slug;
+        });
+        return c;
+    }
     window.upgradeContent = function (c) {
         /* The main photo became a list of photos. */
         if (!Array.isArray(c.hero.images)) c.hero = { images: [{ name: 'University of Madras Campus Building', image: c.hero.image, link: '' }] };
-        if (Array.isArray(c.pages)) return c;
+        if (Array.isArray(c.pages)) return addMorePages(c);
         c.pages = [];
         [c.header.menu, c.topbar.links, c.footer.links].forEach((list) => list.forEach((item) => {
             const url = (item.url || '').trim(), label = (item.label || '').trim();
@@ -41,6 +56,6 @@
             const page = c.pages.find((p) => p.title.toLowerCase() === label.toLowerCase()) || window.makePage(c.pages, label);
             item.url = window.PAGE_ADDRESS + page.slug;
         }));
-        return c;
+        return addMorePages(c);
     };
 })();

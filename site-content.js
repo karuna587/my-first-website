@@ -257,10 +257,11 @@
 
         const hours = $('.top-left');
         hours.replaceChildren(el('strong', '', c.topbar.hoursLabel), ' ' + c.topbar.hours);
+        hours.hidden = !!c.topbar.hoursHidden;
         const login = $('#loginLink');
         $('.top-right').replaceChildren($('#nightButton'), ...c.topbar.links.map(makeLink), login);
         window.SiteTheme.use(c.theme);
-        /* The Green Campus theme shows the library name beside the photo. */
+        /* The University Blue theme shows the library name beside the photo. */
         const searchArea = $('.search-widget-container');
         if (searchArea) searchArea.dataset.title = c.header.subtitle.toLowerCase().replace(/(^|\s)\S/g, (t) => t.toUpperCase());
 
@@ -544,8 +545,13 @@
             setText(prefix + '-content-box h2', d.heading);
             setText(prefix === '.srr' ? '#srrTab' : '#aboutTab', d.heading);
             setText(prefix + '-content-box .tagline', d.tagline);
-            $$('p', box).forEach((p) => p.remove());
+            $$('p, .more-link', box).forEach((n) => n.remove());
             d.text.split(/\n+/).filter((t) => t.trim()).forEach((t) => box.append(el('p', '', t)));
+            if (d.link) {
+                const more = setLink(el('a', 'more-link', 'More'), d.link);
+                more.setAttribute('aria-label', 'More about ' + d.heading.replace(/^about\s+/i, ''));
+                box.append(more);
+            }
             setImage(prefix + '-image-box img', d.image);
         });
 

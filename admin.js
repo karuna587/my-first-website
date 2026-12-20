@@ -15,11 +15,13 @@ const LINK_HELP = 'Use “Page” to open a page of this website, or paste a ful
 const linkRows = (key, label) => ({ key, label, type: 'sheet', help: LINK_HELP, columns: [text('label', 'Name', { wide: 1 }), { key: 'url', label: 'Web address', type: 'link' }] });
 const infoSheet = (file) => ({ key: 'items', label: 'List', type: 'sheet', file, help: 'One row for each notice. The order here is the order on the website.', columns: [
     { key: 'date', label: 'Date', type: 'date' }, text('title', 'Title', { wide: 1 }), { key: 'description', label: 'Details', type: 'long' }, { key: 'link', label: 'Link (optional)', type: 'link' }] });
-const pageFields = [heading, text('tagline', 'Small heading'), { key: 'text', label: 'Text', type: 'long', help: 'Press Enter to start a new paragraph.' }, { key: 'image', label: 'Photo', type: 'image' }];
+const pageFields = [heading, text('tagline', 'Small heading'), { key: 'text', label: 'Text', type: 'long', help: 'Press Enter to start a new paragraph.' }, { key: 'image', label: 'Photo', type: 'image' },
+    { key: 'link', label: '“More” button opens', type: 'link', help: 'Use “Page” to choose a page. To change that page, click its name in the Pages list. Leave this empty to remove the button.' }];
 const ICONS = { 'fa-book': 'Book', 'fa-tablet-screen-button': 'Tablet', 'fa-book-open-reader': 'Reader', 'fa-book-bookmark': 'Bound book', 'fa-graduation-cap': 'Graduation cap', 'fa-file-lines': 'Document', 'fa-newspaper': 'Newspaper', 'fa-database': 'Database', 'fa-compact-disc': 'CD / DVD', 'fa-map': 'Map', 'fa-scroll': 'Manuscript', 'fa-users': 'People' };
 
 const SECTIONS = [
-    { id: 'topbar', name: 'Top bar', at: ['.top-bar'], fields: [text('hoursLabel', 'Label'), text('hours', 'Opening hours'), linkRows('links', 'Links on the right side')] },
+    { id: 'topbar', name: 'Top bar', at: ['.top-bar'], fields: [linkRows('links', 'Links on the right side')] },
+    { id: 'topbar', name: 'Opening Hours', canHide: true, hideKey: 'hoursHidden', at: ['.top-left'], fields: [text('hoursLabel', 'Label'), text('hours', 'Opening hours')] },
     { id: 'header', name: 'Logo and menu', at: ['.main-header'], fields: [{ key: 'logo', label: 'Logo', type: 'image' }, text('title', 'Title'), text('subtitle', 'Subtitle'),
         { key: 'menu', label: 'Menu', type: 'sheet', groups: true, help: 'The headings inside a page show in the drop-down by themselves. Use “Add under” to put other names there. Each name gets its own page when you save, or paste a full address such as https://...', columns: [text('label', 'Name', { wide: 1 }), { key: 'url', label: 'Web address', type: 'link' }] }] },
     { id: 'hero', name: 'Main photos', at: ['.hero-section'], fields: [{ key: 'images', label: 'Photos', type: 'photos', itemName: 'Description', max: 1920, noLink: true, needOne: true, help: 'With two or more photos, each one stays for 4 seconds and then the next one slides in. Wide photos look best.' }] },
@@ -591,7 +593,15 @@ function fieldView(field, data, prefix) {
         input.oninput = () => { data[field.key] = input.value; };
         box.append(input);
     } else if (field.type === 'image') box.append(make('div', { className: 'photo' }, ...photoCell(() => data[field.key], (v) => { data[field.key] = v; }, field.max || 1200).slice(0, 2)));
-    else box.append(...({ photos: photosField, blocks: blocksField }[field.type] || sheetField)(field, data).filter(Boolean));
+    else if (field.type === 'link') {
+        const input = make('input', { value: data[field.key] || '' });
+        input.setAttribute('aria-label', field.label);
+        input.oninput = () => { data[field.key] = input.value.trim(); };
+        box.append(make('div', { className: 'one-link' }, input, make('button', { type: 'button', textContent: 'Page', onclick: async () => {
+            const address = await choosePage(input.value, data.heading || '');
+            if (address) data[field.key] = input.value = address;
+        } })));
+    } else box.append(...({ photos: photosField, blocks: blocksField }[field.type] || sheetField)(field, data).filter(Boolean));
     return box;
 }
 
@@ -599,6 +609,7 @@ function fieldView(field, data, prefix) {
 function check(section, data) {
     const badLink = (u) => u && !/^(https?:\/\/|www\.|mailto:|tel:|#|[\w./%?=&#-]+$)/i.test(u.trim());
     for (const f of section.fields) {
+        if (f.type === 'link' && badLink(data[f.key])) return 'Please check the web address in “' + f.label + '”.';
         if (f.number) {
             data[f.key] = String(data[f.key]).replace(/[,\s]/g, '');
             if (!/^\d+$/.test(data[f.key])) return f.label + ' must be a number.';
@@ -867,9 +878,9 @@ const SHARED = ['topbar', 'header', 'footer'];
 /* Show or hide a part of the home page. Its content stays saved while it is hidden. */
 const switches = [];
 function showSwitch(s) {
-    const b = make('button', { type: 'button', className: 'switch' });
+    const b = make('button', { type: 'button', className: 'switch' }), key = s.hideKey || 'hidden';
     const draw = () => {
-        const on = !(content && content[s.id].hidden);
+        const on = !(content && content[s.id][key]);
         b.replaceChildren(make('span', { className: 'knob' }), on ? 'Shown' : 'Hidden');
         b.setAttribute('role', 'switch');
         b.setAttribute('aria-checked', String(on));
@@ -878,9 +889,10 @@ function showSwitch(s) {
     };
     b.onclick = async () => {
         if (!content) return;
-        if (content[s.id].hidden) delete content[s.id].hidden; else content[s.id].hidden = true;
+        if (content[s.id][key]) delete content[s.id][key]; else content[s.id][key] = true;
         draw();
-        await keepChange(s.name + (content[s.id].hidden ? ' is hidden.' : ' is shown.') + ' Choose “Publish to website” when you are ready.');
+        await keepChange(s.name + (content[s.id][key] ? ' is hidden.' : ' is shown.') + ' Choose “Publish to website” when you are ready.');
+        if (s.id === 'topbar') { preview.contentWindow.scrollTo(0, 0); return; }
         show(null, () => { const area = preview.contentDocument.querySelector('.search-card'); if (area) area.scrollIntoView({ block: 'center' }); });
     };
     switches.push(draw);
