@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1797685151968,
+  "updatedAt": 1797744360412,
   "topbar": {
     "hoursLabel": "Opening Hours:",
     "hours": "Mon - Fri: 8:30 AM - 5:30 PM",
@@ -591,7 +591,13 @@
     {
       "slug": "remote-access",
       "title": "Remote Access",
-      "blocks": []
+      "blocks": [
+        {
+          "type": "links",
+          "heading": "https://meet.google.com/home?pli=1",
+          "items": []
+        }
+      ]
     },
     {
       "slug": "photo-gallery",
