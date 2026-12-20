@@ -538,6 +538,7 @@
         [['.srr', c.ranganathan], ['.heritage', c.about]].forEach(([prefix, d]) => {
             const box = $(prefix + '-content-box');
             setText(prefix + '-content-box h2', d.heading);
+            setText(prefix === '.srr' ? '#srrTab' : '#aboutTab', d.heading);
             setText(prefix + '-content-box .tagline', d.tagline);
             $$('p', box).forEach((p) => p.remove());
             d.text.split(/\n+/).filter((t) => t.trim()).forEach((t) => box.append(el('p', '', t)));

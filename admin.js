@@ -153,7 +153,7 @@ function setUpPreview() {
         chip.style.left = Math.max(r.left, 0) + 'px';
     });
     doc.addEventListener('click', (e) => {
-        if (e.target.closest('.db-switch')) return; // the switch works in the preview
+        if (e.target.closest('.db-switch, .topic-tab')) return; // these buttons work in the preview
         e.preventDefault();
         e.stopPropagation();
         const hit = find(e.target);
@@ -880,6 +880,7 @@ $('sections').append(...SECTIONS.map((s) => make('li', {}, make('button', { type
     if (!content) return;
     show(SHARED.includes(s.id) ? current : null, () => {
         const node = preview.contentDocument.querySelectorAll(s.at[0])[s.at[1] || 0];
+        if (node && node.classList.contains('is-off')) preview.contentDocument.getElementById(node.getAttribute('aria-labelledby')).click();
         if (node) node.scrollIntoView({ block: 'center' });
         openEditor(s);
     });
