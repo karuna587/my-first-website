@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1797744360412,
+  "updatedAt": 1798040366097,
   "topbar": {
     "hoursLabel": "Opening Hours:",
     "hours": "Mon - Fri: 8:30 AM - 5:30 PM",
@@ -63,7 +63,7 @@
       {
         "tab": "Library Catalog",
         "placeholder": "Search Library Catalog..",
-        "options": "Keyword, Title, Author, Subject, ISBN, Series, Call No., Acc No."
+        "options": "Keyword, Title, Author, Publisher, ISBN, Call No."
       },
       {
         "tab": "ONOS",
@@ -74,8 +74,17 @@
         "tab": "ETD (Theses)",
         "placeholder": "Search ETD (Theses)...",
         "options": "Keyword, Title, Researcher, Supervisor"
+      },
+      {
+        "tab": "OER",
+        "placeholder": "Search courses, e-content, exam papers and theses...",
+        "options": "All sources, UG and PG courses, Competitive and entrance exams, Theses and research",
+        "websitesAdded": true,
+        "govSources": true
       }
-    ]
+    ],
+    "googleId": "",
+    "oerHelper": "https://oer-helper.karuna2237.workers.dev"
   },
   "events": {
     "heading": "Upcoming Events",
@@ -491,13 +500,15 @@
     "heading": "Dr. S.R. Ranganathan",
     "tagline": "Father of Library Science in India",
     "text": "Dr. S.R. Ranganathan became the first University Librarian at Madras in 1924, a pivotal role that shifted his focus from mathematics to modern information management. The university subsequently sponsored his research travel to London, inspiring him to reform traditional library structures upon his return.",
-    "image": "s r r photo.png"
+    "image": "s r r photo.png",
+    "link": "index.html?page=dr-s-r-ranganathan"
   },
   "about": {
     "heading": "About University Library",
     "tagline": "The Mother Library of South India",
     "text": "The Madras University Library, established in 1907, is often called the \"mother library\" of all academic libraries in South India. It is housed in a magnificent heritage building built in the Indo-British architectural style.",
-    "image": "uni image.png"
+    "image": "uni image.png",
+    "link": "index.html?page=about-university-library"
   },
   "testimonials": {
     "heading": "Testimonials",
@@ -505,7 +516,7 @@
       {
         "name": "Neeraj Kumar",
         "role": "Lab. Officer, Central Workshop",
-        "text": "I appreciate the library's comprehensive collection and supportive staff. The resources are top-notch, facilitating excellent research opportunities."
+        "text": "I appreciate the library's comprehensive collection and a supportive staff. The resources are top-notch, facilitating excellent research opportunities."
       },
       {
         "name": "Nitin Kumar",
@@ -608,6 +619,44 @@
       "slug": "feedback",
       "title": "Feedback",
       "blocks": []
+    },
+    {
+      "slug": "dr-s-r-ranganathan",
+      "title": "Dr. S.R. Ranganathan",
+      "blocks": [
+        {
+          "type": "photo",
+          "heading": "",
+          "image": "s r r photo.png",
+          "caption": ""
+        },
+        {
+          "type": "text",
+          "heading": "Father of Library Science in India",
+          "text": "Dr. S.R. Ranganathan became the first University Librarian at Madras in 1924, a pivotal role that shifted his focus from mathematics to modern information management. The university subsequently sponsored his research travel to London, inspiring him to reform traditional library structures upon his return."
+        }
+      ]
+    },
+    {
+      "slug": "about-university-library",
+      "title": "About University Library",
+      "blocks": [
+        {
+          "type": "photo",
+          "heading": "",
+          "image": "uni image.png",
+          "caption": ""
+        },
+        {
+          "type": "text",
+          "heading": "The Mother Library of South India",
+          "text": "The Madras University Library, established in 1907, is often called the \"mother library\" of all academic libraries in South India. It is housed in a magnificent heritage building built in the Indo-British architectural style."
+        }
+      ]
     }
-  ]
+  ],
+  "theme": "classic",
+  "catalog": {
+    "updated": ""
+  }
 }
