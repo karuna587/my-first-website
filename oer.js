@@ -241,16 +241,19 @@
 
     /* ---------- OER websites (Library list): the checked list from the Library's OER directory (oer-directory.json) ---------- */
     let directory = null;
+    const CATS = ['E-books and textbooks', 'Journals and research papers', 'Theses', 'Full courses', 'Video lectures', 'Audio and podcasts',
+        'Virtual labs and simulations', 'Images, maps and culture', 'Data, statistics and reports', 'Competitive exams', 'School and children', 'General reading'];
+    const catOf = (x) => CATS[(x.k || 1) - 1];
     function loadDirectory() {
-        if (!directory) directory = fetch('oer-directory.json?v=1', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-            .then((list) => list.map((x) => Object.assign(x, { key: [x.n, x.s, x.g, x.w, x.i, x.c].filter(Boolean).join(' ').toLowerCase() })))
+        if (!directory) directory = fetch('oer-directory.json?v=2', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then((list) => list.map((x) => Object.assign(x, { key: [x.n, x.s, x.g, catOf(x), x.w, x.i, x.c].filter(Boolean).join(' ').toLowerCase() })))
             .catch((e) => { directory = null; throw e; });
         return directory;
     }
     const STOP = /^(a|an|and|the|of|in|on|for|to|by|with|from|at|as|or|is|free|open|online)$/;
     /* Scores a website: words in its name count most, then subject and group, then the description. */
     function rateSite(x, words) {
-        const name = x.n.toLowerCase(), subj = ((x.s || '') + ' ' + x.g).toLowerCase(), what = (x.w || '').toLowerCase();
+        const name = x.n.toLowerCase(), subj = ((x.s || '') + ' ' + x.g + ' ' + catOf(x)).toLowerCase(), what = (x.w || '').toLowerCase();
         let score = 0, hit = 0;
         words.forEach((w) => {
             const stem = w.length > 3 ? w.replace(/s$/, '') : w;
@@ -284,7 +287,8 @@
     function siteItem(x, words) {
         const li = el('li', 'oer-item oer-site');
         const body = el('div', 'oer-body'), tags = el('div', 'oer-tags');
-        tags.append(el('span', 'oer-kind', x.g));
+        tags.append(el('span', 'oer-kind', catOf(x)));
+        if (/^(Open access journal|Government exams)/.test(x.g)) tags.append(el('span', 'oer-kind oer-kind-2', x.g));
         if (x.l) tags.append(el('span', 'oer-lic', x.l));
         if (x.c) tags.append(el('span', 'oer-src', x.c));
         body.append(tags, link(x.n, x.u, 'oer-title'));
@@ -442,13 +446,36 @@
         if (k === 'directory') {
             const head = el('div', 'oer-main-head');
             head.append(el('h2', 'oer-head', 'OER websites (Library list)'), el('p', 'oer-sub', 'Checked open educational websites and open access journals chosen by the Library. “Search here” runs your words on that website.'));
+            /* Category buttons: only categories that have matches, in the Library's order. */
+            const chips = el('div', 'oer-cats');
+            chips.setAttribute('role', 'group');
+            chips.setAttribute('aria-label', 'Filter by category');
+            const count = {};
+            s.items.forEach((x) => { count[x.k || 1] = (count[x.k || 1] || 0) + 1; });
             const ul = el('ul', 'oer-list'), more = el('button', 'oer-more', 'Show more');
             more.type = 'button';
-            let shown = 0;
-            const add = () => { ul.append(...s.items.slice(shown, shown + 25).map((x) => siteItem(x, state.words))); shown += 25; if (shown >= s.items.length) more.remove(); };
-            state.main.replaceChildren(head, ul, more);
-            add();
+            let list = s.items, shown = 0;
+            const add = () => { ul.append(...list.slice(shown, shown + 25).map((x) => siteItem(x, state.words))); shown += 25; more.hidden = shown >= list.length; };
+            const pick = (k, btn) => {
+                list = k ? s.items.filter((x) => (x.k || 1) === k) : s.items;
+                shown = 0;
+                ul.replaceChildren();
+                add();
+                chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+            };
+            const chip = (label, n, k) => {
+                const b = el('button', 'oer-cat');
+                b.type = 'button';
+                b.append(label + ' ', el('span', 'oer-cat-n', String(n)));
+                b.addEventListener('click', () => pick(k, b));
+                chips.append(b);
+                return b;
+            };
+            const allBtn = chip('All', s.items.length, 0);
+            CATS.forEach((c, i) => { if (count[i + 1]) chip(c, count[i + 1], i + 1); });
             more.addEventListener('click', add);
+            state.main.replaceChildren(head, chips, ul, more);
+            pick(0, allBtn);
             return;
         }
         if (k === 'google') {
