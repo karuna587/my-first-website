@@ -92,40 +92,40 @@
 
     /* Each card is one search on one source. uses = the filters that source understands. */
     const CARDS = [
-        { src: 'ndli', title: 'NDLI – UG & PG study material', levels: ['ug', 'pg'], kinds: ['module', 'video', 'book', 'paper', 'course'],
+        { src: 'ndli', hs: 'ndli', title: 'NDLI – UG & PG study material', levels: ['ug', 'pg'], kinds: ['module', 'video', 'book', 'paper', 'course'],
           uses: ['level', 'language'], url: (w, f) => ndliHe(w, f),
           what: 'Books, lecture notes, e-content and university question papers marked for undergraduate and postgraduate courses.' },
-        { src: 'ndli', title: 'NDLI – Competitive & entrance exam material', levels: ['exam', 'entrance'], kinds: ['paper', 'book'],
+        { src: 'ndli', hs: 'ndliexam', title: 'NDLI – Competitive & entrance exam material', levels: ['exam', 'entrance'], kinds: ['paper', 'book'],
           uses: ['year'], url: (w, f) => ndliCd(w, f),
           what: 'Previous question papers and practice sets (banking, SSC, railways, entrance tests and more) from NDLI Career Development.' },
-        { src: 'swayam', title: 'SWAYAM courses', levels: ['ug', 'pg'], kinds: ['course', 'video'],
+        { src: 'swayam', hs: 'swayam', title: 'SWAYAM courses', levels: ['ug', 'pg'], kinds: ['course', 'video'],
           uses: [], url: (w) => 'https://swayam.gov.in/courses?search=' + enc(w),
           what: 'Free MOOCs from universities, UGC, CEC, IGNOU, NPTEL and other national coordinators.' },
         { src: 'swayamplus', title: 'SWAYAM Plus programmes', levels: ['ug', 'pg', 'exam'], kinds: ['course'],
           uses: [], url: () => 'https://swayamplus.education.gov.in/', browse: true,
           what: 'Skill and employability courses. This site has no search address, so it opens on its home page – use its own search box there.' },
-        { src: 'nptel', title: 'NPTEL courses & video lectures', levels: ['ug', 'pg'], kinds: ['course', 'video'],
+        { src: 'nptel', hs: 'nptel', title: 'NPTEL courses & video lectures', levels: ['ug', 'pg'], kinds: ['course', 'video'],
           uses: [], url: (w) => 'https://nptel.ac.in/courses#q=' + enc(w),
           what: 'IIT and IISc courses with videos, transcripts and assignments. Use the UG / PG filter on the NPTEL page.' },
-        { src: 'epgp', title: 'e-PG Pathshala modules', levels: ['pg', 'ug'], kinds: ['module', 'video'],
+        { src: 'epgp', hs: 'epgp', hsNote: 'Results: e-PG Pathshala (UGC) courses on SWAYAM.', title: 'e-PG Pathshala modules', levels: ['pg', 'ug'], kinds: ['module', 'video'],
           uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'inflibnet_epgp'), via: 'NDLI',
           what: 'e-PG Pathshala modules, searched through NDLI (NDLI lists every e-PG Pathshala module and links back to it).' },
-        { src: 'eadhyayan', title: 'e-Adhyayan e-books', levels: ['pg', 'ug'], kinds: ['book'],
+        { src: 'eadhyayan', hs: 'eadhyayan', title: 'e-Adhyayan e-books', levels: ['pg', 'ug'], kinds: ['book'],
           uses: [], url: () => 'https://epgp.inflibnet.ac.in/', browse: true,
           what: 'Postgraduate e-books made from e-PG Pathshala. Opens on the e-PG Pathshala portal – choose e-Adhyayan there.' },
         { src: 'epathya', title: 'e-Pathya offline course packages', levels: ['pg'], kinds: ['module'],
           uses: [], url: () => 'https://epgp.inflibnet.ac.in/', browse: true,
           what: 'Downloadable course packages for offline study. Opens on the e-PG Pathshala portal – choose e-Pathya there.' },
-        { src: 'cec', title: 'CEC e-content & video lectures', levels: ['ug', 'pg'], kinds: ['video', 'module', 'course'],
+        { src: 'cec', hs: 'cec', hsNote: 'Results: CEC courses on SWAYAM.', title: 'CEC e-content & video lectures', levels: ['ug', 'pg'], kinds: ['video', 'module', 'course'],
           uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'cec'), via: 'NDLI',
           what: 'CEC (UGC) video lectures and e-content, searched through NDLI, which lists CEC material and links back to it.' },
-        { src: 'egyankosh', title: 'eGyanKosh (IGNOU) study material', levels: ['ug', 'pg', 'exam'], kinds: ['book', 'module', 'video'],
+        { src: 'egyankosh', hs: 'egyankosh', title: 'eGyanKosh (IGNOU) study material', levels: ['ug', 'pg', 'exam'], kinds: ['book', 'module', 'video'],
           uses: ['year', 'newest'], url: (w, f) => dspace('https://egyankosh.ac.in/', w, f),
           what: 'IGNOU self-learning material (units and blocks) and video programmes.' },
-        { src: 'shodhganga', title: 'Shodhganga theses', levels: ['research'], kinds: ['thesis'],
+        { src: 'shodhganga', hs: 'shodhganga', title: 'Shodhganga theses', levels: ['research'], kinds: ['thesis'],
           uses: ['year', 'newest'], url: (w, f) => dspace('https://shodhganga.inflibnet.ac.in/', w, f),
           what: 'Full-text PhD theses from Indian universities.' },
-        { src: 'shodhgangotri', title: 'Shodhgangotri synopses', levels: ['research'], kinds: ['thesis'],
+        { src: 'shodhgangotri', hs: 'shodhgangotri', title: 'Shodhgangotri synopses', levels: ['research'], kinds: ['thesis'],
           uses: ['year', 'newest'], url: (w, f) => dspace('https://shodhgangotri.inflibnet.ac.in/', w, f),
           what: 'PhD synopses and research proposals (research in progress).' }
     ];
@@ -238,6 +238,55 @@
         return { sent, not };
     }
 
+
+    /* ---------- Results pulled through the OER helper (Cloudflare Worker) ---------- */
+    const hitCache = new Map();
+    function helperUrl(card, words, f, start) {
+        const p = new URLSearchParams({ src: card.hs, q: words, start: String(start || 0) });
+        if (f.from) p.set('from', f.from);
+        if (f.to) p.set('to', f.to);
+        if (f.newest) p.set('newest', '1');
+        if (f.levels.length) p.set('lvl', f.levels.join(','));
+        if (f.lang) p.set('lang', f.lang);
+        return state.helper.replace(/\/+$/, '') + '/?' + p;
+    }
+    function loadHits(url) {
+        if (!hitCache.has(url)) {
+            const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
+            hitCache.set(url, fetch(url, { signal: stop.signal }).then((r) => r.json()).finally(() => clearTimeout(timer))
+                .catch((e) => { hitCache.delete(url); return { ok: false, error: e.name === 'AbortError' ? 'The source took too long to answer' : 'The helper could not be reached' }; }));
+        }
+        return hitCache.get(url);
+    }
+    function hitItem(x) {
+        const li = el('li', 'oer-hit'), a = el('a', 'oer-hit-title', x.title || 'Untitled');
+        a.href = /^https:\/\//.test(x.url) ? x.url : '#';
+        a.target = '_blank';
+        a.rel = 'noopener';
+        const meta = [x.by, x.year, x.note].filter(Boolean).join(' · ');
+        li.append(a);
+        if (meta) li.append(el('span', 'oer-hit-meta', meta));
+        return li;
+    }
+    function fillHits(box, card, words, f, start) {
+        const wait = el('p', 'oer-wait', start ? 'Loading more…' : 'Pulling results from ' + SOURCE[card.src].name + '…');
+        box.append(wait);
+        loadHits(helperUrl(card, words, f, start)).then((d) => {
+            wait.remove();
+            if (!d || !d.ok) { box.append(el('p', 'oer-none', 'Could not read results here right now' + (d && d.error ? ' (' + d.error + ')' : '') + '. Use “See results” to open them on the source.')); return; }
+            if (!start) box.append(el('p', 'oer-total', (d.total || 0).toLocaleString('en-IN') + (d.total === 1 ? ' result' : ' results') + ' found' + (card.hsNote ? ' · ' + card.hsNote : '') + (d.note ? ' · ' + d.note : '')));
+            let list = box.querySelector('.oer-hits-list');
+            if (!list) { list = el('ol', 'oer-hits-list'); box.append(list); }
+            (d.items || []).forEach((x) => list.append(hitItem(x)));
+            if (!start && !(d.items || []).length) box.append(el('p', 'oer-none', 'No results on this source for these words and filters.'));
+            if (d.more) {
+                const more = el('button', 'oer-more', 'Show more from ' + SOURCE[card.src].name);
+                more.type = 'button';
+                more.addEventListener('click', () => { more.remove(); fillHits(box, card, words, f, (start || 0) + 10); });
+                box.append(more);
+            }
+        });
+    }
     function cardItem(card, words, f) {
         const s = SOURCE[card.src], url = card.url(words, f);
         const li = el('li', 'oer-item oer-card');
@@ -266,6 +315,11 @@
         btns.append(open);
         foot.append(btns);
         body.append(foot);
+        if (state.helper && card.hs) {
+            const hits = el('div', 'oer-hits');
+            body.insertBefore(hits, foot);
+            fillHits(hits, card, words, f, 0);
+        }
         li.append(badge, body);
         return li;
     }
@@ -326,7 +380,7 @@
         const main = el('div', 'oer-main oer-fade');
         const mh = el('div', 'oer-main-head');
         mh.append(el('h2', 'oer-head', 'Results for “' + words + '”'),
-            el('p', 'oer-sub', cards.length + (cards.length === 1 ? ' source search matches' : ' source searches match') + ' your filters. Each one opens that source’s own results in a new tab.'));
+            el('p', 'oer-sub', cards.length + (cards.length === 1 ? ' source search matches' : ' source searches match') + ' your filters. ' + (state.helper ? 'Results are pulled live from each source; titles open on the source’s own website.' : 'Each one opens that source’s own results in a new tab.')));
         main.append(mh);
         if (!cards.length) main.append(el('p', 'oer-none oer-empty', 'No source matches these filters. Remove a filter or press “Clear all”.'));
         else {
@@ -339,8 +393,8 @@
         box.replaceChildren(layout);
     }
 
-    function run(words, type, box) {
-        state = { words: String(words || '').trim(), f: preset(type), box, type };
+    function run(words, type, box, onPick, helper) {
+        state = { words: String(words || '').trim(), f: preset(type), box, type, helper: /^https:\/\//.test(helper || '') ? helper.trim() : '' };
         draw();
     }
     function select(type) {

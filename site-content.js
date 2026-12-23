@@ -528,7 +528,7 @@
         main.classList.add('catalog-page', 'oer-page');
         const tab = c && c.search && c.search.tabs && c.search.tabs[3];
         const name = 'OER (Open Educational Resources)';
-        oerGoogleId = (c && c.search && c.search.googleId) || '';
+        oerGoogleId = (c && c.search && c.search.oerHelper) || '';
         if (!oerPageReady) {
             oerPageReady = true;
             const inner = el('div', 'site-page-inner oer-page-inner');
