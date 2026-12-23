@@ -1027,28 +1027,41 @@
         .cat-tools select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #94a3b8; border-radius: 6px; background: #ffffff; color: inherit; }
         .cat-free { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
         .cat-free input { width: 17px; height: 17px; accent-color: var(--primary-blue); }
-        .cat-date { margin-left: auto; color: #475569; }
-        .cat-list { margin: 0; padding: 0 1.5rem 0 3.3rem; list-style: none; }
-        .cat-num { position: absolute; left: -2.9rem; top: 0.98rem; width: 2.4rem; text-align: right; font-size: 0.9rem; font-weight: 700; color: #64748b; }
-        .cat-item { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; padding: 0.95rem 0 0.95rem 0.3rem; border-bottom: 1px solid var(--border-color); }
+        .cat-list { margin: 0; padding: 0 1.5rem; list-style: none; }
+        .cat-item { display: grid; grid-template-columns: 1fr; padding: 0.85rem 0; border-bottom: 1px solid var(--border-color); }
         .cat-item:last-child { border-bottom: 0; }
-        .cat-title { grid-column: 1; justify-self: start; text-align: left; background: none; border: 0; padding: 0; font: inherit; font-size: 1.02rem; font-weight: 700; line-height: 1.35; color: var(--primary-blue); cursor: pointer; }
+        .cat-avail { align-self: start; text-align: center; padding: 0.5rem 0.25rem; border-radius: 10px; line-height: 1.15; }
+        .cat-avail b { display: block; font-size: 1.35rem; }
+        .cat-avail small { font-size: 0.72rem; font-weight: 700; }
+        .cat-avail.yes { background: #dcfce7; color: #14532d; }
+        .cat-avail.out { background: #ffedd5; color: #9a3412; }
+        .cat-avail.no { background: #e2e8f0; color: #334155; }
+        .cat-body { min-width: 0; }
+        .cat-title { text-align: left; background: none; border: 0; padding: 0; font: inherit; font-size: 1.02rem; font-weight: 700; line-height: 1.35; color: var(--primary-blue); cursor: pointer; }
         .cat-title:hover { text-decoration: underline; }
         .cat-title:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        .cat-title[aria-expanded="true"] { text-decoration: underline; }
         .cat-ed { font-weight: 500; color: #475569; }
-        .cat-status { grid-column: 2; grid-row: 1; align-self: start; font-size: 0.8rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 20px; white-space: nowrap; }
+        .cat-lines { margin-top: 0.15rem; font-size: 0.88rem; line-height: 1.55; color: #475569; overflow-wrap: anywhere; }
+        .cat-codes { color: #334155; }
+        .cat-codes b { color: #0f172a; }
+        .cat-list mark { background: #fef08a; color: inherit; padding: 0 1px; border-radius: 2px; }
+        .cat-status { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 20px; }
         .cat-status.yes { background: #dcfce7; color: #14532d; }
         .cat-status.out { background: #ffedd5; color: #9a3412; }
         .cat-status.no { background: #e2e8f0; color: #334155; }
-        .cat-lines { grid-column: 1 / -1; font-size: 0.9rem; line-height: 1.55; color: #334155; }
-        .cat-codes { display: flex; flex-wrap: wrap; gap: 0 1.3rem; }
-        .cat-codes b { color: #0f172a; }
-        .cat-list mark { background: #fef08a; color: inherit; padding: 0 1px; border-radius: 2px; }
-        .cat-detail { grid-column: 1 / -1; width: 100%; margin-top: 0.6rem; border-collapse: collapse; font-size: 0.9rem; background: #f8fafc; border-radius: 6px; }
-        .cat-detail th { width: 120px; padding: 0.45rem 0.8rem; text-align: left; vertical-align: top; color: #475569; font-weight: 600; }
-        .cat-detail td { padding: 0.45rem 0.8rem; overflow-wrap: anywhere; }
-        .cat-detail tr + tr { border-top: 1px solid var(--border-color); }
-        .cat-copies { list-style: none; margin: 0; padding: 0; }
+        .cat-card { grid-column: 1 / -1; display: grid; grid-template-columns: 140px 1fr; gap: 1.5rem; margin-top: 0.9rem; padding: 1.3rem; border-radius: 14px; background: linear-gradient(120deg, #eef4f9, #fff7ed); }
+        .cat-card[hidden] { display: none; }
+        .cat-cover { align-self: start; aspect-ratio: 3 / 4; padding: 0.9rem 0.8rem 0.9rem 1.2rem; border-radius: 3px 8px 8px 3px; overflow: hidden; color: #ffffff; font: 700 0.9rem/1.25 Georgia, 'Times New Roman', serif; background: linear-gradient(90deg, hsl(var(--h) 45% 20%) 0 8px, hsl(var(--h) 48% 34%) 8px); box-shadow: 0 8px 18px rgba(0,0,0,0.2); }
+        .cat-info { min-width: 0; overflow-wrap: anywhere; }
+        .cat-kicker { margin: 0; font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #b0432b; }
+        .cat-info h3 { margin: 0.2rem 0; font-size: 1.35rem; line-height: 1.25; color: var(--primary-blue); }
+        .cat-by { margin: 0.2rem 0; color: #334155; font-size: 0.95rem; }
+        .cat-meta { margin: 0.2rem 0; color: #475569; font-size: 0.88rem; }
+        .cat-facts { display: flex; flex-wrap: wrap; gap: 0.8rem 2rem; margin: 0.9rem 0 0.3rem; }
+        .cat-facts small { display: block; font-size: 0.75rem; color: #64748b; }
+        .cat-facts b { font-size: 1.15rem; color: #0f172a; }
+        .cat-copies { list-style: none; margin: 0.6rem 0 0.2rem; padding: 0; font-size: 0.88rem; }
         .cat-copies li::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 0.45rem; border-radius: 50%; background: #94a3b8; }
         .cat-copies li[data-s="yes"]::before { background: #16a34a; }
         .cat-copies li[data-s="out"]::before { background: #ea580c; }
@@ -1059,13 +1072,9 @@
         .cat-pages .gap { color: #64748b; }
         @media (max-width: 600px) {
             .cat-note, .cat-tools { padding-left: 1rem; padding-right: 1rem; }
-            .cat-date { margin-left: 0; width: 100%; }
-            .cat-list { padding: 0 1rem 0 2.4rem; }
-            .cat-num { left: -2.3rem; width: 1.9rem; font-size: 0.82rem; }
-            .cat-item { grid-template-columns: 1fr; }
-            .cat-status { grid-column: 1; grid-row: 2; justify-self: start; margin: 0.15rem 0; }
-            .cat-detail th { width: 86px; padding: 0.4rem 0.5rem; }
-            .cat-detail td { padding: 0.4rem 0.5rem; }
+            .cat-list { padding: 0 1rem; }
+            .cat-card { grid-template-columns: 1fr; gap: 1rem; padding: 1rem; }
+            .cat-cover { width: 110px; }
         }
 
         /* ONOS journal list under the search box */
@@ -1622,7 +1631,7 @@
     </footer>
 
     <!-- Library Catalog search (books from the library's SOUL Excel file, in catalog.json) -->
-    <script src="catalog.js?v=3"></script>
+    <script src="catalog.js?v=5"></script>
     <!-- JavaScript Interactions -->
     <script>
         const searchConfig = {
@@ -1873,7 +1882,7 @@ html[data-theme="night"] .page-links a,html[data-theme="night"] .page-path a{col
 
 html[data-theme="night"] .more-link{background:#f5c542;color:#241a00}html[data-theme="night"] .more-link:hover{background:#ffffff}
 html[data-theme="blue"] .more-link{border-radius:40px}
-html[data-theme="night"] .cat-tools{background:#0a0a0a;border-color:#2b2b2b;color:#d0d0d0}html[data-theme="night"] .cat-tools select{background:#1b1b1b;color:#f2f2f2;border-color:#555}html[data-theme="night"] .cat-free input{accent-color:#f5c542}html[data-theme="night"] .cat-date,html[data-theme="night"] .cat-ed,html[data-theme="night"] .cat-num,html[data-theme="night"] .cat-pages .gap{color:#b0b0b0}html[data-theme="night"] .cat-note{color:#fdba74}html[data-theme="night"] .cat-item,html[data-theme="night"] .cat-detail tr+tr,html[data-theme="night"] .cat-pages{border-color:#2b2b2b}html[data-theme="night"] .cat-title{color:#f5c542}html[data-theme="night"] .cat-lines{color:#d0d0d0}html[data-theme="night"] .cat-codes b{color:#ffffff}html[data-theme="night"] .cat-list mark{background:#f5c542;color:#000000}html[data-theme="night"] .cat-detail{background:#0a0a0a}html[data-theme="night"] .cat-detail th{color:#b0b0b0}html[data-theme="night"] .cat-detail td{color:#f2f2f2}html[data-theme="night"] .cat-status.yes{background:#0f2e1b;color:#86efac}html[data-theme="night"] .cat-status.out{background:#3a2208;color:#fdba74}html[data-theme="night"] .cat-status.no{background:#262626;color:#e0e0e0}html[data-theme="night"] .cat-pages button{background:#121212;color:#f5c542;border-color:#555}html[data-theme="night"] .cat-pages button.on{background:#f5c542;color:#241a00;border-color:#f5c542}
+html[data-theme="night"] .cat-tools{background:#0a0a0a;border-color:#2b2b2b;color:#d0d0d0}html[data-theme="night"] .cat-tools select{background:#1b1b1b;color:#f2f2f2;border-color:#555}html[data-theme="night"] .cat-free input{accent-color:#f5c542}html[data-theme="night"] .cat-ed,html[data-theme="night"] .cat-pages .gap,html[data-theme="night"] .cat-facts small{color:#b0b0b0}html[data-theme="night"] .cat-note{color:#fdba74}html[data-theme="night"] .cat-item,html[data-theme="night"] .cat-pages{border-color:#2b2b2b}html[data-theme="night"] .cat-title,html[data-theme="night"] .cat-info h3{color:#f5c542}html[data-theme="night"] .cat-lines,html[data-theme="night"] .cat-codes,html[data-theme="night"] .cat-by,html[data-theme="night"] .cat-meta,html[data-theme="night"] .cat-copies{color:#d0d0d0}html[data-theme="night"] .cat-codes b,html[data-theme="night"] .cat-facts b{color:#ffffff}html[data-theme="night"] .cat-list mark{background:#f5c542;color:#000000}html[data-theme="night"] .cat-card{background:#121212;border:1px solid #2b2b2b}html[data-theme="night"] .cat-kicker{color:#f5c542}html[data-theme="night"] .cat-status.yes,html[data-theme="night"] .cat-avail.yes{background:#0f2e1b;color:#86efac}html[data-theme="night"] .cat-status.out,html[data-theme="night"] .cat-avail.out{background:#3a2208;color:#fdba74}html[data-theme="night"] .cat-status.no,html[data-theme="night"] .cat-avail.no{background:#262626;color:#e0e0e0}html[data-theme="night"] .cat-pages button{background:#121212;color:#f5c542;border-color:#555}html[data-theme="night"] .cat-pages button.on{background:#f5c542;color:#241a00;border-color:#f5c542}
 /* ---- University Blue ---- */
 /* shared: lets each theme choose its colours */
 html[data-theme="blue"] .duo-viewport::before,html[data-theme="blue"] .publisher-carousel-container::before,html[data-theme="blue"] .reviews-viewport::before{background:linear-gradient(to right,var(--fade),transparent)!important}

@@ -173,16 +173,6 @@
         return books.filter((b) => list.every((w) => b[hay].includes(' ' + w)));
     }
 
-    function score(b, words) {
-        const phrase = ' ' + norm(words) + ' ', list = norm(words).split(' ').filter(Boolean);
-        let s = 0;
-        if (b.T === phrase) s += 100;
-        else if (b.T.startsWith(phrase)) s += 50;
-        else if (b.T.includes(phrase)) s += 30;
-        list.forEach((w) => { if (b.T.includes(' ' + w)) s += 6; if (b.A.includes(' ' + w)) s += 4; });
-        return s + (b.free ? 1 : 0);
-    }
-
     const NAMES = { keyword: 'all fields', title: 'Title', author: 'Author', publisher: 'Publisher', isbn: 'ISBN', callNo: 'Call No.', acc: 'Accession No.', subject: 'Subject' };
 
     function run(words, filter) {
@@ -195,8 +185,7 @@
                 const wider = find(words, 'keyword');
                 if (wider.length) { note = 'Nothing was found in ' + NAMES[field] + ', so all fields were searched.'; found = wider; field = 'keyword'; }
             }
-            found.forEach((b) => { b.rank = score(b, words); });
-            last = { words: words, field: field, note: note, all: found, sort: 'rank', onlyFree: false, page: 0 };
+            last = { words: words, field: field, note: note, all: found, sort: 'title', onlyFree: false, page: 0 };
             draw();
         }).catch(() => showMessage('The Library Catalog could not load. Please check your internet connection and try again.'));
     }
@@ -236,63 +225,74 @@
         frag.append(text.slice(at));
         return frag;
     }
-    function availability(b) {
+    const kind = (b) => b.free ? 'yes' : b.status.includes('IS') ? 'out' : 'no';
+    function statusText(b) {
         const n = b.status.length, onShelf = b.free;
-        const out = el('span', 'cat-status ' + (onShelf ? 'yes' : b.status.includes('IS') ? 'out' : 'no'));
-        if (n === 1) out.textContent = CatalogBuild.statusName(b.status[0]);
-        else out.textContent = onShelf ? onShelf + ' of ' + n + ' copies available' : 'All ' + n + ' copies ' + (b.status.every((s) => s === 'IS') ? 'issued' : 'not available');
-        return out;
+        if (n === 1) return CatalogBuild.statusName(b.status[0]);
+        return onShelf ? onShelf + ' of ' + n + ' available' : 'All ' + n + ' ' + (b.status.every((s) => s === 'IS') ? 'issued' : 'not available');
     }
+    /* A cover drawn from the title, because the catalog has no cover pictures. */
+    function cover(b) {
+        let hue = 0;
+        for (const ch of b.title) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+        const c = el('div', 'cat-cover');
+        c.style.setProperty('--h', hue);
+        c.setAttribute('aria-hidden', 'true');
+        c.append(el('span', '', b.title.length > 70 ? b.title.slice(0, 68) + '…' : b.title));
+        return c;
+    }
+    /* Book information, shown when the title is clicked. */
     function details(b) {
-        const table = el('table', 'cat-detail');
-        const rows = [['Title', b.title], ['Author', b.author], ['Edition', b.edition], ['Publisher', b.publisher], ['Place', b.place], ['Year', b.year],
-            ['ISBN', b.isbn], ['Call No.', b.callNo], ['Collection', b.collection], ['Subject', b.subject]];
-        rows.forEach(([k, v]) => { if (v) { const tr = el('tr'); tr.append(el('th', '', k), el('td', '', v)); table.append(tr); } });
-        const tr = el('tr'), td = el('td');
-        tr.append(el('th', '', b.status.length > 1 ? 'Copies' : 'Status'), td);
-        const list = el('ul', 'cat-copies');
-        b.status.forEach((s, i) => {
-            const li = el('li', '', (b.status.length > 1 ? 'Copy ' + (i + 1) + ': ' : '') + CatalogBuild.statusName(s) + (b.acc[i] ? ' (Acc. No. ' + b.acc[i] + ')' : ''));
-            li.dataset.s = s === 'AV' ? 'yes' : s === 'IS' ? 'out' : 'no';
-            list.append(li);
-        });
-        td.append(list);
-        table.append(tr);
-        return table;
+        const card = el('div', 'cat-card'), info = el('div', 'cat-info');
+        info.append(el('p', 'cat-kicker', 'Book details'), el('h3', '', b.title));
+        if (b.author) info.append(el('p', 'cat-by', 'by ' + b.author));
+        const meta = [b.edition, [b.place, b.publisher].filter(Boolean).join(': '), b.year, b.isbn ? 'ISBN ' + b.isbn : ''].filter(Boolean).join(' · ');
+        if (meta) info.append(el('p', 'cat-meta', meta));
+        const facts = el('div', 'cat-facts');
+        const fact = (label, value) => { const f = el('div'); f.append(el('small', '', label), value); facts.append(f); };
+        if (b.callNo) fact('Call No.', el('b', '', b.callNo));
+        fact('Copies', el('b', '', String(b.status.length)));
+        fact('Status', el('span', 'cat-status ' + kind(b), statusText(b)));
+        info.append(facts);
+        if (b.status.length > 1 || b.acc.some(Boolean)) {
+            const list = el('ul', 'cat-copies');
+            b.status.forEach((s, i) => {
+                const li = el('li', '', (b.status.length > 1 ? 'Copy ' + (i + 1) + ': ' : '') + CatalogBuild.statusName(s) + (b.acc[i] ? ' (Acc. No. ' + b.acc[i] + ')' : ''));
+                li.dataset.s = s === 'AV' ? 'yes' : s === 'IS' ? 'out' : 'no';
+                list.append(li);
+            });
+            info.append(list);
+        }
+        const extra = [b.collection ? 'Collection: ' + b.collection : '', b.subject ? 'Subject: ' + b.subject : ''].filter(Boolean).join(' · ');
+        if (extra) info.append(el('p', 'cat-meta', extra));
+        card.append(cover(b), info);
+        return card;
     }
-    function item(b, n) {
+    function item(b) {
         const li = el('li', 'cat-item');
-        li.value = n;
+        const body = el('div', 'cat-body');
         const title = el('button', 'cat-title');
         title.type = 'button';
         title.setAttribute('aria-expanded', 'false');
         title.append(marked(b.title, last.words), b.edition ? el('span', 'cat-ed', ' · ' + b.edition) : '');
         const lines = el('div', 'cat-lines');
-        if (b.author) { const a = el('div', 'cat-author'); a.append('by ', marked(b.author, last.words)); lines.append(a); }
-        const pub = [b.place, b.publisher].filter(Boolean).join(': ') + (b.year ? ', ' + b.year : '');
-        if (pub) lines.append(el('div', 'cat-pub', pub));
-        const codes = el('div', 'cat-codes');
-        if (b.callNo) { const c = el('span'); c.append('Call No. ', el('b', '', b.callNo)); codes.append(c); }
-        if (b.isbn) codes.append(el('span', '', 'ISBN ' + b.isbn));
-        lines.append(codes);
+        const by = [b.author, [b.place, b.publisher].filter(Boolean).join(': ')].filter(Boolean);
+        if (by.length) { const a = el('div', 'cat-author'); a.append(marked(by.join(' · '), last.words)); lines.append(a); }
+        if (b.callNo) { const c = el('div', 'cat-codes'); c.append('Call No. ', el('b', '', b.callNo)); lines.append(c); }
+        body.append(title, lines);
         const more = details(b);
         more.hidden = true;
         title.addEventListener('click', () => {
             more.hidden = !more.hidden;
             title.setAttribute('aria-expanded', String(!more.hidden));
         });
-        const num = el('span', 'cat-num', n + '.');
-        num.setAttribute('aria-hidden', 'true');
-        li.append(num, title, availability(b), lines, more);
+        li.append(body, more);
         return li;
     }
     function sorted() {
         let list = last.onlyFree ? last.all.filter((b) => b.free) : last.all.slice();
         const by = (k) => (a, b) => (a[k] || '~').localeCompare(b[k] || '~', 'en', { sensitivity: 'base', numeric: true });
-        if (last.sort === 'title') list.sort(by('title'));
-        else if (last.sort === 'author') list.sort(by('author'));
-        else if (last.sort === 'callNo') list.sort(by('callNo'));
-        else list.sort((a, b) => b.rank - a.rank || by('title')(a, b));
+        list.sort(last.sort === 'author' ? by('author') : by('title'));
         return list;
     }
     function pager(total) {
@@ -334,7 +334,7 @@
         const tools = el('div', 'cat-tools');
         const sortLabel = el('label', '', 'Sort by ');
         const sort = el('select');
-        [['rank', 'Best match'], ['title', 'Title A–Z'], ['author', 'Author A–Z'], ['callNo', 'Call No.']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sort.append(o); });
+        [['title', 'Title A–Z'], ['author', 'Author A–Z']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sort.append(o); });
         sort.value = last.sort;
         sort.addEventListener('change', () => { last.sort = sort.value; last.page = 0; draw(); });
         sortLabel.append(sort);
@@ -344,11 +344,10 @@
         free.addEventListener('change', () => { last.onlyFree = free.checked; last.page = 0; draw(); });
         freeLabel.append(free, ' Available only');
         tools.append(sortLabel, freeLabel);
-        if (data.updated) tools.append(el('span', 'cat-date', 'Availability as on ' + new Date(data.updated).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })));
         b.append(tools);
         if (!total) b.append(el('p', 'cat-note', 'None of these books is available right now. Untick “Available only” to see them all.'));
         const start = last.page * PAGE_SIZE, ol = el('ol', 'cat-list');
-        list.slice(start, start + PAGE_SIZE).forEach((book, i) => ol.append(item(book, start + i + 1)));
+        list.slice(start, start + PAGE_SIZE).forEach((book) => ol.append(item(book)));
         b.append(ol);
         const nav = pager(total);
         if (nav) b.append(nav);
