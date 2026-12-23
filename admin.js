@@ -31,6 +31,8 @@ const SECTIONS = [
             text('name', 'Publisher or journal', { wide: 1, also: ['Name', 'Journal Title', 'Journal Name', 'Title', 'Journal', 'Title of the Journal'] }), text('link', 'Web address', { wide: 1, web: 1, also: ['URL', 'Journal URL', 'Link', 'Website', 'Title URL'] }),
             text('publisher', 'Published by (optional)', { also: ['Publisher', 'Publisher Name'] }), text('subject', 'Subject (optional)', { also: ['Subjects', 'Subject Category', 'Category', 'Discipline'] }),
             text('issn', 'ISSN (optional)', { also: ['Online ISSN', 'E-ISSN', 'Print ISSN', 'P-ISSN', 'ISSN Online', 'ISSN Print'] })] }] },
+    { id: 'catalog', name: 'Library Catalog books', at: ['#searchResults'], fields: [{ key: 'updated', label: 'Books in the Library Catalog search', type: 'catalog',
+        help: 'Upload the book list from SOUL as Excel (.xlsx) or CSV. Headings used: Title, Author, Edition, Publisher, PublisherPlace, ISBN, CallNo, Status (and AccessionNo, Year, CollectionType if you have them). Price, RecID and DateofAcq are never put on the website.' }] },
     { id: 'events', name: 'Upcoming Events', canHide: true, at: ['.info-card-box.for-events'], fields: [heading, infoSheet('Upcoming Events'), text('emptyText', 'Message when there are no events')] },
     { id: 'news', name: 'News & Announcements', canHide: true, at: ['.info-card-box.for-news'], fields: [heading, infoSheet('News and Announcements'), text('emptyText', 'Message when there is no news')] },
     { id: 'arrivals', name: 'New Arrival', at: ['.arrivals-section'], fields: [heading, { key: 'items', label: 'Books', type: 'sheet', file: 'New Arrival', help: 'If you leave the cover empty, the website looks for it online using the ISBN.', columns: [text('title', 'Title', { wide: 1 }), text('author', 'Author', { wide: 1 }), text('callNum', 'Call Num'), text('isbn', 'ISBN'), { key: 'image', label: 'Cover photo', type: 'image' }] }] },
@@ -61,6 +63,10 @@ let photos = {};         // path -> data URL of photos uploaded here
 let waiting = [];        // photo paths not published yet
 let dirty = false;
 let base = 0;            // updatedAt of the published version this draft started from
+let catalogNow = null;   // a new Library Catalog book list (catalog.json) not published yet
+let catalogPending = null; // a book list read in the open editor; kept only when it is saved
+/* The preview searches the new book list before it is published. */
+window.catalogDraftText = () => catalogNow;
 
 function store(mode, run) {
     return new Promise((resolve, reject) => {
@@ -74,7 +80,7 @@ function store(mode, run) {
         };
     });
 }
-const saveDraft = () => store('readwrite', (s) => s.put({ content, photos, waiting, dirty, base }, 'current'));
+const saveDraft = () => store('readwrite', (s) => s.put({ content, photos, waiting, dirty, base, catalogNow }, 'current'));
 const imageUrl = (path) => photos[path] || path;
 const copy = (v) => JSON.parse(JSON.stringify(v));
 
@@ -601,8 +607,82 @@ function fieldView(field, data, prefix) {
             const address = await choosePage(input.value, data.heading || '');
             if (address) data[field.key] = input.value = address;
         } })));
-    } else box.append(...({ photos: photosField, blocks: blocksField }[field.type] || sheetField)(field, data).filter(Boolean));
+    } else box.append(...({ photos: photosField, blocks: blocksField, catalog: catalogField }[field.type] || sheetField)(field, data).filter(Boolean));
     return box;
+}
+
+/* ---------- Library Catalog book list ---------- */
+/* Reads a CSV file. Commas, semicolons or tabs can separate the columns. */
+function readCsv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const first = text.split(/\r?\n/, 1)[0];
+    const sep = [',', ';', '\t'].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+            if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') quoted = false; else cell += ch;
+        } else if (ch === '"' && !cell) quoted = true;
+        else if (ch === sep) { row.push(cell); cell = ''; }
+        else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && text[i + 1] === '\n') i++;
+            row.push(cell); cell = '';
+            if (row.some((c) => c.trim())) rows.push(row);
+            row = [];
+        } else cell += ch;
+    }
+    row.push(cell);
+    if (row.some((c) => c.trim())) rows.push(row);
+    return rows;
+}
+async function readBookList(file) {
+    let table;
+    if (/\.csv$/i.test(file.name)) table = readCsv(await file.text());
+    else {
+        await loadExcel();
+        const book = new ExcelJS.Workbook();
+        try { await book.xlsx.load(await file.arrayBuffer()); } catch (e) { throw new Error('This file could not be read. Save it as an Excel Workbook (.xlsx) or CSV and try again.'); }
+        const sheet = book.worksheets[0], width = Math.min(sheet.columnCount, 40);
+        table = [];
+        sheet.eachRow((row) => { const line = []; for (let i = 1; i <= width; i++) line.push(cellText(row.getCell(i))); table.push(line); });
+    }
+    if (table.length < 2) throw new Error('This file has no books below the headings.');
+    return CatalogBuild.build(table[0], table.slice(1));
+}
+function catalogField(field, data) {
+    const info = make('p', { className: 'catalog-info', textContent: 'Checking the book list on the website...' });
+    const describe = (list, where) => {
+        const titles = list.rows.length.toLocaleString('en-IN'), copies = list.copies.toLocaleString('en-IN');
+        const day = new Date(list.updated).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+        return where + titles + ' titles (' + copies + ' copies), updated ' + day + '.';
+    };
+    if (catalogNow) info.textContent = describe(JSON.parse(catalogNow), 'In your draft, not published yet: ');
+    else fetch('catalog.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.ok ? r.json() : null)
+        .then((list) => { info.textContent = list ? describe(list, 'On the website now: ') : 'There is no book list on the website yet.'; })
+        .catch(() => { info.textContent = 'The book list on the website could not be checked.'; });
+    const picker = make('input', { type: 'file', accept: '.xlsx,.csv', hidden: true });
+    const button = make('button', { type: 'button', className: 'main', textContent: 'Upload Excel or CSV', onclick: () => picker.click() });
+    picker.onchange = async () => {
+        const file = picker.files[0];
+        picker.value = '';
+        if (!file) return;
+        button.disabled = true;
+        info.textContent = 'Reading ' + file.name + '... A big file can take up to a minute.';
+        try {
+            const list = await readBookList(file);
+            catalogPending = JSON.stringify(list);
+            data.updated = list.updated;
+            const missing = ['status', 'callNo', 'author'].filter((k) => !list.fields.includes(k) || (k === 'status' && !list.rows.some((r) => r[list.fields.indexOf('status')] !== 'AV')));
+            info.textContent = describe(list, 'Ready from ' + file.name + ': ') + ' Choose Save, then “Publish to website”.'
+                + (list.fields.includes('callNo') ? '' : ' Note: no CallNo column was found.')
+                + (list.fields.includes('author') ? '' : ' Note: no Author column was found.')
+                + (missing.includes('status') ? ' Note: every book shows as Available.' : '');
+        } catch (e) {
+            info.textContent = e.message || 'This file could not be read.';
+        } finally { button.disabled = false; }
+    };
+    return [info, make('div', { className: 'tools' }, button, picker)];
 }
 
 /* Returns a message if something typed cannot be used. */
@@ -679,6 +759,7 @@ function openEditor(section) {
     const box = $('editor');
     if (box.open || !content) return;
     newPages = [];
+    catalogPending = null;
     const source = () => section.page ? content.pages.find((p) => p.slug === section.page) : content[section.id];
     const data = copy(source()), before = JSON.stringify(data);
     const changed = () => JSON.stringify(data) !== before;
@@ -699,6 +780,7 @@ function openEditor(section) {
         if (changed()) {
             const added = newPages.filter((p) => JSON.stringify(data).includes(PAGE_ADDRESS + p.slug));
             if (section.page) Object.assign(source(), data); else content[section.id] = data;
+            if (section.id === 'catalog' && catalogPending) { catalogNow = catalogPending; catalogPending = null; }
             content.pages.push(...added);
             box.close();
             await keepChange('Saved as a draft.' + (added.length ? ' ' + added.length + (added.length === 1 ? ' new page is' : ' new pages are') + ' in the Pages list.' : '') + ' Choose “Publish to website” when you are ready.');
@@ -841,6 +923,11 @@ async function publish() {
         const files = [{ path: 'content.json', mode: '100644', type: 'blob', content: JSON.stringify(content, (k, v) => k === 'journals' ? undefined : v, 2) }];
         const journalsNow = JSON.stringify(content.journals, null, 1);
         if (journalsNow !== journalsLive) files.push({ path: 'journals.json', mode: '100644', type: 'blob', content: journalsNow });
+        if (catalogNow) {
+            say('Uploading the book list...');
+            const blob = await github('/git/blobs', { method: 'POST', body: JSON.stringify({ content: catalogNow, encoding: 'utf-8' }) });
+            files.push({ path: 'catalog.json', mode: '100644', type: 'blob', sha: blob.sha });
+        }
         for (const [i, path] of waiting.entries()) {
             say('Uploading photo ' + (i + 1) + ' of ' + waiting.length + '...');
             const blob = await github('/git/blobs', { method: 'POST', body: JSON.stringify({ content: photos[path].split(',')[1], encoding: 'base64' }) });
@@ -851,6 +938,7 @@ async function publish() {
         const commit = await github('/git/commits', { method: 'POST', body: JSON.stringify({ message: 'Update website content from admin portal', tree: newTree.sha, parents: [parent] }) });
         await github('/git/refs/heads/' + branch, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha }) });
         waiting.forEach((p) => published.add(p));
+        catalogNow = null;
         waiting = [];
         dirty = false;
         base = content.updatedAt;
@@ -957,6 +1045,7 @@ $('addPage').onclick = async () => {
         }
         if (keep) {
             ({ content, photos, waiting, dirty, base } = draft);
+            catalogNow = draft.catalogNow || null;
             Object.keys(photos).forEach((p) => { if (!waiting.includes(p)) published.add(p); });
         } else { content = live; base = live.updatedAt; }
         if (!content.journals) content.journals = live.journals;

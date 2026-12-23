@@ -137,3 +137,4 @@ table.sheet { border-collapse: separate; border-spacing: 0; min-width: 100%; fon
 #themes .colours i { width: 11px; height: 22px; }
 #themes .name { flex: 1; }
 #themes .used { font-size: .78rem; font-weight: 700; color: #14532d; white-space: nowrap; }
+.catalog-info { margin: 0.4rem 0 0.8rem; padding: 0.7rem 0.9rem; background: #f1f5f9; border-radius: 6px; line-height: 1.5; }

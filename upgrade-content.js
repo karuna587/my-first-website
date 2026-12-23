@@ -45,6 +45,11 @@
         return c;
     }
     window.upgradeContent = function (c) {
+        /* The Library Catalog searches the library's own book list. Its Excel file has no
+           Subject, Series or Accession No., so those filters are replaced. */
+        if (!c.catalog) c.catalog = { updated: '' };
+        const cat = c.search && c.search.tabs && c.search.tabs[0];
+        if (cat && cat.options.replace(/\s/g, '').toLowerCase() === 'keyword,title,author,subject,isbn,series,callno.,accno.') cat.options = 'Keyword, Title, Author, Publisher, ISBN, Call No.';
         /* The main photo became a list of photos. */
         if (!Array.isArray(c.hero.images)) c.hero = { images: [{ name: 'University of Madras Campus Building', image: c.hero.image, link: '' }] };
         if (Array.isArray(c.pages)) return addMorePages(c);

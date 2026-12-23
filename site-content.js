@@ -261,6 +261,8 @@
         const login = $('#loginLink');
         $('.top-right').replaceChildren($('#nightButton'), ...c.topbar.links.map(makeLink), login);
         window.SiteTheme.use(c.theme);
+        /* A new book list from the Admin Portal gets a new address, so visitors never see an old saved copy. */
+        if (window.CatalogSearch) window.CatalogSearch.version = c.catalog && c.catalog.updated || '';
         /* The University Blue theme shows the library name beside the photo. */
         const searchArea = $('.search-widget-container');
         if (searchArea) searchArea.dataset.title = c.header.subtitle.toLowerCase().replace(/(^|\s)\S/g, (t) => t.toUpperCase());
