@@ -50,6 +50,12 @@
         if (!c.catalog) c.catalog = { updated: '' };
         const cat = c.search && c.search.tabs && c.search.tabs[0];
         if (cat && cat.options.replace(/\s/g, '').toLowerCase() === 'keyword,title,author,subject,isbn,series,callno.,accno.') cat.options = 'Keyword, Title, Author, Publisher, ISBN, Call No.';
+        /* The fourth search tab: OER (Open Educational Resources). */
+        if (c.search && Array.isArray(c.search.tabs) && c.search.tabs.length === 3) c.search.tabs.push({ tab: 'OER', placeholder: 'Search free books, articles, videos, images and courses...', options: 'Books, Journal Articles, Videos, Images, Courses and Lessons' });
+        /* The OER tab is called "OER" and has no "All" filter: the results page shows every kind that was found. */
+        const oer = c.search && c.search.tabs && c.search.tabs[3];
+        if (oer && oer.tab === 'OER (Open Educational Resources)') oer.tab = 'OER';
+        if (oer) oer.options = oer.options.split(',').map((o) => o.trim()).filter((o) => o && !/^all$/i.test(o)).join(', ');
         /* The main photo became a list of photos. */
         if (!Array.isArray(c.hero.images)) c.hero = { images: [{ name: 'University of Madras Campus Building', image: c.hero.image, link: '' }] };
         if (Array.isArray(c.pages)) return addMorePages(c);

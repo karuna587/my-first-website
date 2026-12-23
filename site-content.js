@@ -10,7 +10,9 @@
     const partSlug = query.get('part');
     /* index.html?search=words&by=Title opens the Library Catalog results page. */
     const searchWords = pageSlug === null ? query.get('search') : null;
-    const onHome = pageSlug === null && searchWords === null;
+    /* index.html?oer=words&type=Books opens the OER (Open Educational Resources) results page. */
+    const oerWords = pageSlug === null && searchWords === null ? query.get('oer') : null;
+    const onHome = pageSlug === null && searchWords === null && oerWords === null;
     let imageUrl = (path) => path;
 
     function el(tag, className, text) {
@@ -289,7 +291,7 @@
         const map = $('.footer-map-container iframe');
         if (/^https:\/\/www\.google\.com\/maps\//.test(c.footer.mapUrl) && map.getAttribute('src') !== c.footer.mapUrl) map.src = c.footer.mapUrl;
 
-        if (pageSlug !== null) showPage(c); else if (searchWords !== null) showCatalogPage(c); else showHome(c);
+        if (pageSlug !== null) showPage(c); else if (searchWords !== null) showCatalogPage(c); else if (oerWords !== null) showOerPage(c); else showHome(c);
     }
 
     /* ---------- Menu with drop-downs ---------- */
@@ -517,6 +519,66 @@
         if (!main.searched) { main.searched = true; main.fromAddress(); }
     }
 
+    /* ---------- OER (Open Educational Resources) results page ---------- */
+    /* index.html?oer=words&type=Books. The left side lists only the kinds that were found. */
+    let oerPageReady = false;
+    function showOerPage(c) {
+        const main = pageArea();
+        main.classList.add('catalog-page', 'oer-page');
+        const tab = c && c.search && c.search.tabs && c.search.tabs[3];
+        const name = 'OER (Open Educational Resources)';
+        if (!oerPageReady) {
+            oerPageReady = true;
+            const inner = el('div', 'site-page-inner oer-page-inner');
+            const top = el('div', 'oer-top');
+            const back = el('a', 'oer-home', '← Home');
+            back.href = 'index.html';
+            top.append(back, el('h1', '', name));
+            const card = el('div', 'search-card catalog-search-card oer-search-card'), body = el('div', 'search-body');
+            const form = el('form', 'search-input-group');
+            form.setAttribute('role', 'search');
+            const input = el('input');
+            input.type = 'search';
+            input.id = 'oerInput';
+            input.setAttribute('aria-label', 'Search free and open educational resources');
+            const go = el('button', 'search-btn', 'Search');
+            go.type = 'submit';
+            form.append(input, go);
+            const note = el('p', 'oer-note');
+            note.append(el('strong', '', 'Free and safe to use: '), 'only openly licensed or public-domain materials are shown, from DOAJ, Internet Archive, Open Library, Wikimedia Commons and Zenodo. Each result shows its licence. Before you copy, share or change a material, check its licence and give credit to the author.');
+            body.append(form, note);
+            card.append(body);
+            const results = el('div', 'oer-results');
+            results.id = 'oerResults';
+            results.setAttribute('aria-live', 'polite');
+            inner.append(top, card, results);
+            main.replaceChildren(inner);
+            const fromAddress = () => {
+                const q = new URLSearchParams(location.search);
+                const words = (q.get('oer') || '').trim(), type = q.get('type') || '';
+                input.value = words;
+                if (!words) { results.replaceChildren(); input.focus(); return; }
+                if (!window.OerSearch) return;
+                if (window.OerSearch.words() === words) window.OerSearch.select(type);
+                else window.OerSearch.run(words, type, results, (kindName) => history.pushState(null, '', 'index.html?' + new URLSearchParams({ oer: words, type: kindName })));
+            };
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const words = input.value.trim();
+                if (!words) { input.focus(); return; }
+                const type = new URLSearchParams(location.search).get('type') || '';
+                history.pushState(null, '', 'index.html?' + new URLSearchParams({ oer: words, type }));
+                if (window.OerSearch && window.OerSearch.words() === words) window.OerSearch.run(words, type, results, (k) => history.pushState(null, '', 'index.html?' + new URLSearchParams({ oer: words, type: k })));
+                else fromAddress();
+            });
+            window.addEventListener('popstate', fromAddress);
+            main.fromAddress = fromAddress;
+        }
+        $('#oerInput').placeholder = (tab && tab.placeholder) || 'Search free books, articles, videos, images and courses...';
+        document.title = name + ' search - Chepauk Campus Library';
+        if (!main.searched) { main.searched = true; main.fromAddress(); }
+    }
+
     function showPage(c) {
         const main = pageArea();
         const page = c.pages.find((p) => p.slug === pageSlug), inner = el('div', 'site-page-inner');
@@ -556,8 +618,9 @@
     function showHome(c) {
         showSlides(c.hero.images.filter((p) => p.image));
 
-        ['catalog', 'onos', 'etd'].forEach((key, i) => {
+        ['catalog', 'onos', 'etd', 'oer'].forEach((key, i) => {
             const tab = c.search.tabs[i];
+            if (!tab) return;
             searchConfig[key].placeholder = tab.placeholder;
             searchConfig[key].options = tab.options.split(',').map((o) => o.trim()).filter(Boolean)
                 .map((o) => o.replace(/[<>"&]/g, ''));
@@ -753,7 +816,7 @@
         fetch('content.json', { cache: 'no-cache' })
             .then((res) => { if (!res.ok) throw new Error('content.json: ' + res.status); return res.json(); })
             .then((c) => window.SiteContent.apply(c))
-            .catch((err) => { console.warn('Showing the built-in content.', err); if (searchWords !== null) showCatalogPage(null); })
+            .catch((err) => { console.warn('Showing the built-in content.', err); if (searchWords !== null) showCatalogPage(null); if (oerWords !== null) showOerPage(null); })
             .finally(reveal);
     }
 })();
