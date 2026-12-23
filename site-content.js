@@ -628,6 +628,7 @@
                 .map((o) => o.replace(/[<>"&]/g, ''));
             const btn = $$('.tab-btn')[i];
             btn.textContent = tab.tab;
+            if (key === 'oer') { const sub = document.createElement('span'); sub.className = 'tab-sub'; sub.textContent = '(Open Educational Resources)'; btn.append(sub); }
             if (btn.classList.contains('active')) switchSearchTab(key, btn);
         });
 

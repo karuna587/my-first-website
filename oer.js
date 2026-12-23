@@ -299,66 +299,92 @@
         return s - rank * 0.8;
     }
     function combined(cards, words, f, head) {
-        const wrap = el('div', 'oer-combined'), status = el('p', 'oer-wait', 'Searching ' + cards.filter((c) => c.hs).length + ' sources for “' + words + '”…');
+        const feeds = cards.filter((c) => c.hs).map((c) => ({ card: c, start: 0, more: false, total: 0, error: '', done: false, next: null }));
+        const wrap = el('div', 'oer-combined');
+        /* Loading panel: spinner, progress bar, which sources are still being read */
+        const prog = el('div', 'oer-progress'), spin = el('span', 'oer-spinner'), ptext = el('span', 'oer-ptext');
+        const bar = el('div', 'oer-pbar'), fill = el('span', 'oer-pfill'), waiting = el('p', 'oer-pwait');
+        prog.setAttribute('role', 'status');
+        bar.append(fill);
+        const prow = el('div', 'oer-prow');
+        prow.append(spin, ptext);
+        prog.append(prow, bar, waiting);
+        const lines = el('p', 'oer-total'), chipsBar = el('div', 'oer-cats oer-avail'), failNote = el('p', 'oer-fhelp oer-failed');
+        const empty = el('p', 'oer-none', 'No results for these words and filters. Try other words or remove a filter.');
         const list = el('ol', 'oer-hits-list oer-all'), moreBtn = el('button', 'oer-more', 'Load more results');
         moreBtn.type = 'button';
         moreBtn.hidden = true;
-        wrap.append(status, list, moreBtn);
-        const feeds = cards.filter((c) => c.hs).map((c) => ({ card: c, start: 0, more: false, total: 0, error: '' }));
-        let shown = new Set(), pool = [];
-        const lines = el('p', 'oer-total');
-        function render() {
-            const fresh = pool.filter((x) => !shown.has(x.url)).sort((a, b) => b.s - a.s);
-            fresh.forEach((x) => { shown.add(x.url); list.append(allItem(x)); });
-            pool = [];
-            const total = feeds.reduce((n, d) => n + (d.total || 0), 0), ok = feeds.filter((d) => !d.error).length;
-            lines.textContent = total.toLocaleString('en-IN') + ' results found in ' + ok + ' of ' + feeds.length + ' sources · showing ' + list.children.length;
-            status.replaceWith(lines);
-            /* Only the sources that have results for these words, with their counts. Click one to see only its results. */
-            let bar = wrap.querySelector('.oer-avail');
-            if (!bar) { bar = el('div', 'oer-cats oer-avail'); wrap.insertBefore(bar, list); }
-            const have = feeds.filter((d) => !d.error && d.total > 0);
-            const allBtn = el('button', 'oer-cat', 'All sources ');
-            allBtn.append(el('span', 'oer-cat-n', String(have.length)));
-            const chips = [allBtn];
-            have.forEach((d) => {
-                const b = el('button', 'oer-cat', d.card.title.replace(/ for$/, '') + ' ');
-                b.append(el('span', 'oer-cat-n', d.total.toLocaleString('en-IN')));
-                b.dataset.key = d.card.hs;
-                chips.push(b);
-            });
-            const pick = (key) => {
-                chips.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.key || '') === key)));
-                [...list.children].forEach((li) => { li.hidden = !!key && li.dataset.key !== key; });
+        lines.hidden = failNote.hidden = empty.hidden = true;
+        wrap.append(prog, lines, chipsBar, failNote, empty, list, moreBtn);
+        const items = [], seen = new Set();
+        let picked = '';
+
+        function drawList() {
+            const sorted = items.slice().sort((x, y) => y.s - x.s);
+            list.replaceChildren(...sorted.map(allItem));
+            [...list.children].forEach((li) => { li.hidden = !!picked && li.dataset.key !== picked; });
+        }
+        function drawChips() {
+            const have = feeds.filter((d) => d.done && !d.error && d.total > 0);
+            const make = (label, n, key) => {
+                const b = el('button', 'oer-cat', label + ' ');
+                b.type = 'button';
+                b.append(el('span', 'oer-cat-n', n));
+                b.setAttribute('aria-pressed', String(picked === key));
+                b.addEventListener('click', () => { picked = key; drawChips(); drawList(); });
+                return b;
             };
-            chips.forEach((b) => { b.type = 'button'; b.addEventListener('click', () => pick(b.dataset.key || '')); });
-            bar.replaceChildren(...chips);
-            pick('');
+            chipsBar.replaceChildren(make('All sources', String(have.length), ''), ...have.map((d) => make(d.card.title, d.total.toLocaleString('en-IN'), d.card.hs)));
+            chipsBar.hidden = !have.length;
+        }
+        function drawStatus(round) {
+            const todo = round.length, finished = round.filter((d) => d.done).length;
+            const pending = round.filter((d) => !d.done).map((d) => SOURCE[d.card.src].name);
+            const busy = finished < todo;
+            prog.hidden = !busy;
+            ptext.textContent = 'Please wait – searching ' + todo + ' sources for “' + words + '”… ' + finished + ' of ' + todo + ' done';
+            fill.style.width = Math.round((finished / Math.max(1, todo)) * 100) + '%';
+            waiting.textContent = pending.length ? 'Still loading: ' + [...new Set(pending)].join(', ') : '';
+            const total = feeds.reduce((n, d) => n + (d.total || 0), 0), ok = feeds.filter((d) => d.done && !d.error).length;
+            lines.hidden = !items.length && busy;
+            lines.textContent = total.toLocaleString('en-IN') + ' results found in ' + ok + ' of ' + feeds.length + ' sources · showing ' + items.length + (busy ? ' · more loading…' : '');
             const failed = feeds.filter((d) => d.error).map((d) => SOURCE[d.card.src].name);
-            let note = wrap.querySelector('.oer-failed');
-            if (failed.length) { if (!note) { note = el('p', 'oer-fhelp oer-failed'); wrap.insertBefore(note, list); } note.textContent = 'Could not read now: ' + [...new Set(failed)].join(', ') + ' – use “Search directly” below for these.'; }
-            if (!list.children.length) wrap.insertBefore(el('p', 'oer-none', 'No results for these words and filters. Try other words or remove a filter.'), list);
-            moreBtn.hidden = !feeds.some((d) => d.more);
-            moreBtn.disabled = false;
+            failNote.hidden = !failed.length;
+            failNote.textContent = 'Could not read now: ' + [...new Set(failed)].join(', ') + ' – use “Search directly on each source” below for these.';
+            empty.hidden = busy || items.length > 0;
+            moreBtn.hidden = busy || !feeds.some((d) => d.more);
+            moreBtn.disabled = busy;
             moreBtn.textContent = 'Load more results';
+            head.querySelector('.oer-sub') && (head.querySelector('.oer-sub').textContent = busy
+                ? 'Searching all matching sources… results appear as each source answers.'
+                : 'One list from all matching sources, best matches first. Titles open on the source’s own website.');
         }
-        function fetchRound() {
-            const todo = feeds.filter((d) => d.start === 0 || d.more);
-            return Promise.all(todo.map((d) => loadHits(helperUrl(d.card, words, f, d.start, d.next)).then((r) => {
-                if (!r || !r.ok) { d.error = (r && r.error) || 'error'; d.more = false; return; }
-                if (!d.start) d.total = r.total || 0;
-                (r.items || []).forEach((x, i) => {
-                    if (!x || !/^https:\/\//.test(x.url || '')) return;
-                    if ((f.from && x.year && x.year < f.from) || (f.to && x.year && x.year > f.to)) return;
-                    pool.push({ ...x, card: d.card, s: score(x, words, i) });
-                });
-                d.more = !!r.more;
-                d.next = r.next || null;
-                d.start += 10;
-            })));
+        function round() {
+            const todo = feeds.filter((d) => d.start === 0 && !d.done || d.more);
+            todo.forEach((d) => { d.done = false; });
+            drawStatus(todo);
+            todo.forEach((d) => loadHits(helperUrl(d.card, words, f, d.start, d.next)).then((r) => {
+                if (!r || !r.ok) { d.error = (r && r.error) || 'error'; d.more = false; }
+                else {
+                    if (!d.start) d.total = r.total || 0;
+                    (r.items || []).forEach((x, i) => {
+                        if (!x || !/^https:\/\//.test(x.url || '') || seen.has(x.url)) return;
+                        if ((f.from && x.year && x.year < f.from) || (f.to && x.year && x.year > f.to)) return;
+                        seen.add(x.url);
+                        items.push({ ...x, card: d.card, s: score(x, words, i + d.start) });
+                    });
+                    d.more = !!r.more;
+                    d.next = r.next || null;
+                    d.start += 10;
+                }
+                d.done = true;
+                drawList();
+                drawChips();
+                drawStatus(todo);
+            }));
         }
-        moreBtn.addEventListener('click', () => { moreBtn.disabled = true; moreBtn.textContent = 'Loading…'; fetchRound().then(render); });
-        fetchRound().then(render);
+        moreBtn.addEventListener('click', () => { moreBtn.disabled = true; moreBtn.textContent = 'Loading…'; round(); });
+        round();
         return wrap;
     }
     function allItem(x) {
