@@ -97,7 +97,8 @@
     window.CatalogBuild = { build: build, statusName: (c) => STATUS[c] || c };
 
     /* ---------- Searching (website only) ---------- */
-    const PAGE_SIZE = 10;
+    /* 20 books on each page of results. */
+    const PAGE_SIZE = 20;
     const SMALL = /^(a|an|and|the|of|in|on|for|to|by|with|from|at|as|or|is)$/;
     let data = null, loading = null, loadedFrom = null;
     let last = null; // the latest search, so sorting and pages can be changed
@@ -211,10 +212,7 @@
     function head(message) {
         const h = el('div', 'results-head'), p = el('p', '', '');
         if (typeof message === 'string') p.textContent = message; else p.append(...message);
-        const close = el('button', '', 'Close');
-        close.type = 'button';
-        close.addEventListener('click', () => { const b = box(); b.replaceChildren(); b.hidden = true; });
-        h.append(p, close);
+        h.append(p);
         return h;
     }
     function showMessage(text) {

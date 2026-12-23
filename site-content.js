@@ -8,6 +8,9 @@
     const editMode = query.has('edit') && window.parent !== window;
     const pageSlug = query.get('page');
     const partSlug = query.get('part');
+    /* index.html?search=words&by=Title opens the Library Catalog results page. */
+    const searchWords = pageSlug === null ? query.get('search') : null;
+    const onHome = pageSlug === null && searchWords === null;
     let imageUrl = (path) => path;
 
     function el(tag, className, text) {
@@ -286,7 +289,7 @@
         const map = $('.footer-map-container iframe');
         if (/^https:\/\/www\.google\.com\/maps\//.test(c.footer.mapUrl) && map.getAttribute('src') !== c.footer.mapUrl) map.src = c.footer.mapUrl;
 
-        if (pageSlug !== null) showPage(c); else showHome(c);
+        if (pageSlug !== null) showPage(c); else if (searchWords !== null) showCatalogPage(c); else showHome(c);
     }
 
     /* ---------- Menu with drop-downs ---------- */
@@ -435,16 +438,87 @@
         }
         return box;
     }
-    function showPage(c) {
+    /* Keeps the top bar, logo, menu and footer, and replaces only the middle of the page. */
+    function pageArea() {
         let main = $('#sitePage');
         if (!main) {
-            /* Keep the top bar, logo, menu and footer; replace only the middle. */
             const keep = ['.top-bar', '.main-header', '.site-footer'].map((s) => $(s));
             Array.from(document.body.children).forEach((n) => { if (!keep.includes(n) && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') n.remove(); });
             main = el('main', 'site-page');
             main.id = 'sitePage';
             $('.site-footer').before(main);
         }
+        return main;
+    }
+
+    /* ---------- Library Catalog results page ---------- */
+    let catalogPageReady = false;
+    function showCatalogPage(c) {
+        const main = pageArea();
+        main.classList.add('catalog-page');
+        const tab = c && c.search && c.search.tabs && c.search.tabs[0];
+        const filters = (tab ? tab.options : 'Keyword, Title, Author, Publisher, ISBN, Call No.').split(',').map((o) => o.trim()).filter(Boolean);
+        if (!catalogPageReady) {
+            catalogPageReady = true;
+            const inner = el('div', 'site-page-inner');
+            const card = el('div', 'search-card catalog-search-card'), body = el('div', 'search-body');
+            const form = el('form', 'search-input-group');
+            form.setAttribute('role', 'search');
+            const input = el('input');
+            input.type = 'search';
+            input.id = 'catalogInput';
+            input.setAttribute('aria-label', 'Search the Library Catalog');
+            const go = el('button', 'search-btn', 'Search');
+            go.type = 'submit';
+            form.append(input, go);
+            const options = el('div', 'search-options');
+            options.setAttribute('role', 'radiogroup');
+            options.setAttribute('aria-label', 'Search in');
+            const results = el('div', 'search-results');
+            results.id = 'searchResults';
+            results.setAttribute('aria-live', 'polite');
+            body.append(form, options);
+            card.append(body, results);
+            inner.append(el('h1', '', (tab && tab.tab) || 'Library Catalog'), card);
+            main.replaceChildren(inner);
+            /* Shows the words and filter from the address, and searches. */
+            const fromAddress = () => {
+                const q = new URLSearchParams(location.search);
+                const words = (q.get('search') || '').trim(), by = q.get('by') || '';
+                input.value = words;
+                const want = options.querySelector('input[value="' + CSS.escape(by) + '"]') || options.querySelector('input');
+                if (want) want.checked = true;
+                if (words) window.CatalogSearch.run(words, want ? want.value : '');
+                else { results.replaceChildren(); input.focus(); }
+            };
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const words = input.value.trim();
+                if (!words) { input.focus(); return; }
+                const chosen = options.querySelector('input:checked');
+                history.pushState(null, '', 'index.html?' + new URLSearchParams({ search: words, by: chosen ? chosen.value : '' }));
+                fromAddress();
+            });
+            window.addEventListener('popstate', fromAddress);
+            main.fromAddress = fromAddress;
+        }
+        const options = $('.catalog-search-card .search-options'), chosenNow = options.querySelector('input:checked');
+        options.replaceChildren(...filters.map((name) => {
+            const label = el('label', 'radio-option clickable-filter'), radio = el('input');
+            radio.type = 'radio';
+            radio.name = 'catalogFilter';
+            radio.value = name.replace(/[<>"&]/g, '');
+            label.append(radio, ' ' + radio.value);
+            return label;
+        }));
+        if (chosenNow) { const again = options.querySelector('input[value="' + CSS.escape(chosenNow.value) + '"]'); if (again) again.checked = true; }
+        $('#catalogInput').placeholder = (tab && tab.placeholder) || 'Search Library Catalog...';
+        document.title = ((tab && tab.tab) || 'Library Catalog') + ' search - Chepauk Campus Library';
+        if (!main.searched) { main.searched = true; main.fromAddress(); }
+    }
+
+    function showPage(c) {
+        const main = pageArea();
         const page = c.pages.find((p) => p.slug === pageSlug), inner = el('div', 'site-page-inner');
         const split = page && window.isMenuPage(c, page.slug) ? window.pageTopics(page) : null;
         const topic = split && split.topics.find((t) => t.slug === partSlug);
@@ -622,7 +696,7 @@
         $('#optionsContainer').addEventListener('click', () => setTimeout(fresh));
         $$('.tab-btn').forEach((b) => b.addEventListener('click', () => { all = false; fresh(); }));
     }
-    if (!editMode && pageSlug === null) setUpJournals();
+    if (!editMode && onHome) setUpJournals();
 
     /* New Arrival: swipe (or drag with the mouse) left and right, without an end. */
     function setUpSwipe() {
@@ -670,7 +744,7 @@
         area.addEventListener('pointerup', finish);
         area.addEventListener('pointercancel', finish);
     }
-    if (!editMode && pageSlug === null) setUpSwipe();
+    if (!editMode && onHome) setUpSwipe();
 
     const reveal = () => document.documentElement.classList.remove('content-loading');
     window.SiteContent = { apply: (c, resolve) => { try { apply(window.upgradeContent(c), resolve); } finally { reveal(); } } };
@@ -679,7 +753,7 @@
         fetch('content.json', { cache: 'no-cache' })
             .then((res) => { if (!res.ok) throw new Error('content.json: ' + res.status); return res.json(); })
             .then((c) => window.SiteContent.apply(c))
-            .catch((err) => console.warn('Showing the built-in content.', err))
+            .catch((err) => { console.warn('Showing the built-in content.', err); if (searchWords !== null) showCatalogPage(null); })
             .finally(reveal);
     }
 })();
