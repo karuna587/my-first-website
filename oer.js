@@ -287,6 +287,78 @@
             }
         });
     }
+
+    /* ---------- One combined result list from all sources ---------- */
+    function score(x, words, rank) {
+        const t = (x.title || '').toLowerCase(), ws = words.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
+        let s = 0;
+        ws.forEach((w) => { if (t.includes(w)) s += 10; if (new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t)) s += 4; });
+        if (ws.length > 1 && t.includes(ws.join(' '))) s += 25;
+        if (x.year) s += Math.max(0, 6 - (new Date().getFullYear() - x.year)) * 0.5;
+        return s - rank * 0.8;
+    }
+    function combined(cards, words, f, head) {
+        const wrap = el('div', 'oer-combined'), status = el('p', 'oer-wait', 'Searching ' + cards.filter((c) => c.hs).length + ' sources for “' + words + '”…');
+        const list = el('ol', 'oer-hits-list oer-all'), moreBtn = el('button', 'oer-more', 'Load more results');
+        moreBtn.type = 'button';
+        moreBtn.hidden = true;
+        wrap.append(status, list, moreBtn);
+        const feeds = cards.filter((c) => c.hs).map((c) => ({ card: c, start: 0, more: false, total: 0, error: '' }));
+        let shown = new Set(), pool = [];
+        const lines = el('p', 'oer-total');
+        function render() {
+            const fresh = pool.filter((x) => !shown.has(x.url)).sort((a, b) => b.s - a.s);
+            fresh.forEach((x) => { shown.add(x.url); list.append(allItem(x)); });
+            pool = [];
+            const total = feeds.reduce((n, d) => n + (d.total || 0), 0), ok = feeds.filter((d) => !d.error).length;
+            lines.textContent = total.toLocaleString('en-IN') + ' results found in ' + ok + ' of ' + feeds.length + ' sources · showing ' + list.children.length;
+            status.replaceWith(lines);
+            const failed = feeds.filter((d) => d.error).map((d) => SOURCE[d.card.src].name);
+            let note = wrap.querySelector('.oer-failed');
+            if (failed.length) { if (!note) { note = el('p', 'oer-fhelp oer-failed'); wrap.insertBefore(note, list); } note.textContent = 'Could not read now: ' + [...new Set(failed)].join(', ') + ' – use “Search directly” below for these.'; }
+            if (!list.children.length) wrap.insertBefore(el('p', 'oer-none', 'No results for these words and filters. Try other words or remove a filter.'), list);
+            moreBtn.hidden = !feeds.some((d) => d.more);
+            moreBtn.disabled = false;
+            moreBtn.textContent = 'Load more results';
+        }
+        function fetchRound() {
+            const todo = feeds.filter((d) => d.start === 0 || d.more);
+            return Promise.all(todo.map((d) => loadHits(helperUrl(d.card, words, f, d.start)).then((r) => {
+                if (!r || !r.ok) { d.error = (r && r.error) || 'error'; d.more = false; return; }
+                if (!d.start) d.total = r.total || 0;
+                (r.items || []).forEach((x, i) => {
+                    if (!x || !/^https:\/\//.test(x.url || '')) return;
+                    if ((f.from && x.year && x.year < f.from) || (f.to && x.year && x.year > f.to)) return;
+                    pool.push({ ...x, card: d.card, s: score(x, words, i) });
+                });
+                d.more = !!r.more;
+                d.start += 10;
+            })));
+        }
+        moreBtn.addEventListener('click', () => { moreBtn.disabled = true; moreBtn.textContent = 'Loading…'; fetchRound().then(render); });
+        fetchRound().then(render);
+        return wrap;
+    }
+    function allItem(x) {
+        const li = el('li', 'oer-hit oer-hit-all'), top = el('div', 'oer-hit-top');
+        top.append(el('span', 'oer-badge-s oer-b-' + x.card.src, SOURCE[x.card.src].name), el('span', 'oer-kind', KINDS.find((k) => k[0] === x.card.kinds[0])[1]));
+        const a = el('a', 'oer-hit-title', x.title || 'Untitled');
+        a.href = x.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        li.append(top, a);
+        const meta = [x.by, x.year, x.note].filter(Boolean).join(' · ');
+        if (meta) li.append(el('span', 'oer-hit-meta', meta));
+        return li;
+    }
+    function directLinks(cards, words, f) {
+        const box = el('section', 'oer-sites oer-direct');
+        box.append(el('h3', '', 'Search directly on each source'));
+        const row = el('div', 'oer-chips');
+        cards.forEach((c) => { const a = el('a', 'oer-chip', c.title + ' ↗'); a.href = c.url(words, f); a.target = '_blank'; a.rel = 'noopener'; row.append(a); });
+        box.append(row);
+        return box;
+    }
     function cardItem(card, words, f) {
         const s = SOURCE[card.src], url = card.url(words, f);
         const li = el('li', 'oer-item oer-card');
@@ -383,7 +455,11 @@
             el('p', 'oer-sub', cards.length + (cards.length === 1 ? ' source search matches' : ' source searches match') + ' your filters. ' + (state.helper ? 'Results are pulled live from each source; titles open on the source’s own website.' : 'Each one opens that source’s own results in a new tab.')));
         main.append(mh);
         if (!cards.length) main.append(el('p', 'oer-none oer-empty', 'No source matches these filters. Remove a filter or press “Clear all”.'));
-        else {
+        else if (state.helper && cards.some((c) => c.hs)) {
+            mh.lastChild.textContent = 'One list from all ' + cards.filter((c) => c.hs).length + ' matching sources, best matches first. Titles open on the source’s own website.';
+            main.append(combined(cards, words, f, mh));
+            main.append(directLinks(cards, words, f));
+        } else {
             const ul = el('ul', 'oer-list');
             cards.forEach((c) => ul.append(cardItem(c, words, f)));
             main.append(ul);
