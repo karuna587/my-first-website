@@ -522,11 +522,13 @@
     /* ---------- OER (Open Educational Resources) results page ---------- */
     /* index.html?oer=words&type=Books. The left side lists only the kinds that were found. */
     let oerPageReady = false;
+    let oerGoogleId = '';
     function showOerPage(c) {
         const main = pageArea();
         main.classList.add('catalog-page', 'oer-page');
         const tab = c && c.search && c.search.tabs && c.search.tabs[3];
         const name = 'OER (Open Educational Resources)';
+        oerGoogleId = (c && c.search && c.search.googleId) || '';
         if (!oerPageReady) {
             oerPageReady = true;
             const inner = el('div', 'site-page-inner oer-page-inner');
@@ -560,7 +562,7 @@
                 if (!words) { results.replaceChildren(); input.focus(); return; }
                 if (!window.OerSearch) return;
                 if (window.OerSearch.words() === words) window.OerSearch.select(type);
-                else window.OerSearch.run(words, type, results, (kindName) => history.pushState(null, '', 'index.html?' + new URLSearchParams({ oer: words, type: kindName })));
+                else window.OerSearch.run(words, type, results, (kindName) => history.pushState(null, '', 'index.html?' + new URLSearchParams({ oer: words, type: kindName })), oerGoogleId);
             };
             form.addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -568,7 +570,7 @@
                 if (!words) { input.focus(); return; }
                 const type = new URLSearchParams(location.search).get('type') || '';
                 history.pushState(null, '', 'index.html?' + new URLSearchParams({ oer: words, type }));
-                if (window.OerSearch && window.OerSearch.words() === words) window.OerSearch.run(words, type, results, (k) => history.pushState(null, '', 'index.html?' + new URLSearchParams({ oer: words, type: k })));
+                if (window.OerSearch && window.OerSearch.words() === words) window.OerSearch.run(words, type, results, (k) => history.pushState(null, '', 'index.html?' + new URLSearchParams({ oer: words, type: k })), oerGoogleId);
                 else fromAddress();
             });
             window.addEventListener('popstate', fromAddress);

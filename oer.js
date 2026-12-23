@@ -6,7 +6,9 @@
      Images            Wikimedia Commons
      Courses & lessons Zenodo lessons and presentations, and links to course websites
    Every result links to the item on its own website, with its licence. Nothing is copied to this website.
-   If one collection does not answer, the others still show. */
+   If one collection does not answer, the others still show.
+   When a Google Programmable Search Engine ID is saved in the Admin Portal, "OER websites (Google)"
+   comes first: Google results from only the OER websites chosen in that search engine. */
 (function () {
     'use strict';
     const WAIT = 9000;
@@ -139,7 +141,7 @@
     /* The filter names in the admin portal can be written freely; these words decide the kind. */
     function kindOf(filter) {
         const f = String(filter || '').toLowerCase();
-        return /book/.test(f) ? 'book' : /article|journal/.test(f) ? 'article' : /video/.test(f) ? 'video'
+        return /google|website|web\b/.test(f) ? 'google' : /book/.test(f) ? 'book' : /article|journal/.test(f) ? 'article' : /video/.test(f) ? 'video'
             : /image|photo|picture/.test(f) ? 'image' : /course|lesson|lecture/.test(f) ? 'course' : '';
     }
 
@@ -237,11 +239,51 @@
     }
     function waiting(text) { const p = el('p', 'oer-wait', text); p.setAttribute('role', 'status'); return p; }
 
+    /* ---------- Google Programmable Search Engine (free version, shown by Google's own script) ---------- */
+    const googleOk = (id) => /^[a-z0-9:_-]{6,60}$/i.test(String(id || ''));
+    let googleReady = null, googleBox = null, googleWords = '';
+    function loadGoogle(id) {
+        if (googleReady) return googleReady;
+        googleReady = new Promise((done, fail) => {
+            window.__gcse = { parsetags: 'explicit', initializationCallback: () => done() };
+            const sc = document.createElement('script');
+            sc.async = true;
+            sc.src = 'https://cse.google.com/cse.js?cx=' + encodeURIComponent(id);
+            sc.onerror = () => { googleReady = null; fail(new Error('Google search did not load')); };
+            document.head.append(sc);
+            setTimeout(() => fail(new Error('Google search took too long')), 15000);
+        });
+        return googleReady;
+    }
+    function googlePanel(state) {
+        if (!googleBox) {
+            googleBox = el('div', 'oer-google');
+            const spot = el('div');
+            spot.id = 'oerGoogleResults';
+            googleBox.append(waiting('Loading Google results…'), spot);
+        }
+        const show = () => {
+            const cse = window.google && google.search && google.search.cse && google.search.cse.element;
+            if (!cse) throw new Error('Google search did not load');
+            if (!cse.getElement('oer')) cse.render({ div: 'oerGoogleResults', tag: 'searchresults-only', gname: 'oer', attributes: { linkTarget: '_blank', enableHistory: false, autoSearchOnLoad: false } });
+            if (googleWords !== state.words) { googleWords = state.words; cse.getElement('oer').execute(state.words); }
+            const w = googleBox.querySelector('.oer-wait');
+            if (w) w.remove();
+        };
+        loadGoogle(state.googleId).then(show).catch(() => {
+            const w = googleBox.querySelector('.oer-wait');
+            if (w) w.textContent = 'Google search could not load just now. The other kinds on the left still work.';
+        });
+        return googleBox;
+    }
+
     let now = null;
     /* words: what was typed. want: the kind asked for (from the filter or the address).
        box: where the page goes. onPick(name): called when a kind on the left is chosen. */
-    function run(words, want, box, onPick) {
-        const state = { words, want: kindOf(want) || 'book', chosen: '', kinds: {}, box, onPick };
+    function run(words, want, box, onPick, googleId) {
+        const google = googleOk(googleId);
+        const state = { words, want: kindOf(want) || (google ? 'google' : 'book'), chosen: '', kinds: {}, box, onPick, googleId, google };
+        if (state.want === 'google' && !google) state.want = 'book';
         now = state;
         const nav = el('nav', 'oer-nav'), navList = el('ul', 'oer-nav-list'), status = waiting('Searching free and open collections…');
         nav.setAttribute('aria-label', 'Kinds of material found');
@@ -252,6 +294,18 @@
         layout.append(nav, main);
         box.replaceChildren(layout, siteLinks(words));
         Object.assign(state, { nav, navList, status, main });
+        if (google) {
+            const b = el('button', 'oer-nav-btn oer-nav-google');
+            b.type = 'button';
+            b.dataset.kind = 'google';
+            b.append(el('span', '', 'OER websites (Google)'));
+            b.addEventListener('click', () => { show(state, 'google'); state.onPick('OER websites'); });
+            const li = el('li');
+            li.append(b);
+            navList.append(li);
+            state.kinds.google = { done: true, items: [], button: b, failed: false };
+            if (state.want === 'google') show(state, 'google');
+        }
         ORDER.forEach((k) => {
             const b = el('button', 'oer-nav-btn');
             b.type = 'button';
@@ -278,6 +332,7 @@
         if (all) state.status.remove();
         if (state.chosen) return;
         const w = ks[state.want];
+        if (!w) return;
         if (w.done && w.items.length) return show(state, state.want);
         if (!w.done) return;
         for (const k of ORDER) {
@@ -293,9 +348,15 @@
     }
     function show(state, k) {
         const s = state.kinds[k];
-        if (!s || !s.items.length) return;
+        if (!s || (k !== 'google' && !s.items.length)) return;
         state.chosen = k;
         Object.values(state.kinds).forEach((x) => { x.button.classList.toggle('on', x === s); x.button.setAttribute('aria-current', x === s ? 'true' : 'false'); });
+        if (k === 'google') {
+            const head = el('div', 'oer-main-head');
+            head.append(el('h2', 'oer-head', 'OER websites (Google)'), el('p', 'oer-sub', 'Google results from open educational websites chosen by the Library. Check the licence on each website before you reuse a material.'));
+            state.main.replaceChildren(head, googlePanel(state));
+            return;
+        }
         const head = el('div', 'oer-main-head');
         head.append(el('h2', 'oer-head', KINDS[k].name), el('p', 'oer-sub', 'Free to read or watch. Open an item to see it on its own website.'));
         const ul = el('ul', 'oer-list' + (k === 'image' ? ' oer-grid' : ''));
@@ -326,7 +387,7 @@
     function select(want) {
         if (!now) return;
         const k = kindOf(want);
-        if (k && now.kinds[k] && now.kinds[k].items.length) show(now, k);
+        if (k && now.kinds[k] && (k === 'google' || now.kinds[k].items.length)) show(now, k);
     }
 
     window.OerSearch = { run, select, kindOf, sources: KINDS, words: () => (now ? now.words : '') };

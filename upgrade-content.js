@@ -56,6 +56,12 @@
         const oer = c.search && c.search.tabs && c.search.tabs[3];
         if (oer && oer.tab === 'OER (Open Educational Resources)') oer.tab = 'OER';
         if (oer) oer.options = oer.options.split(',').map((o) => o.trim()).filter((o) => o && !/^all$/i.test(o)).join(', ');
+        /* Google Programmable Search Engine for the OER page. The first time, the filter "OER Websites" is added in front. */
+        if (c.search && c.search.googleId === undefined) c.search.googleId = '';
+        if (oer && !oer.websitesAdded) {
+            oer.websitesAdded = true;
+            if (!/website/i.test(oer.options)) oer.options = 'OER Websites, ' + oer.options;
+        }
         /* The main photo became a list of photos. */
         if (!Array.isArray(c.hero.images)) c.hero = { images: [{ name: 'University of Madras Campus Building', image: c.hero.image, link: '' }] };
         if (Array.isArray(c.pages)) return addMorePages(c);
