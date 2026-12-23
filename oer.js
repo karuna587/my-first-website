@@ -313,6 +313,26 @@
             const total = feeds.reduce((n, d) => n + (d.total || 0), 0), ok = feeds.filter((d) => !d.error).length;
             lines.textContent = total.toLocaleString('en-IN') + ' results found in ' + ok + ' of ' + feeds.length + ' sources · showing ' + list.children.length;
             status.replaceWith(lines);
+            /* Only the sources that have results for these words, with their counts. Click one to see only its results. */
+            let bar = wrap.querySelector('.oer-avail');
+            if (!bar) { bar = el('div', 'oer-cats oer-avail'); wrap.insertBefore(bar, list); }
+            const have = feeds.filter((d) => !d.error && d.total > 0);
+            const allBtn = el('button', 'oer-cat', 'All sources ');
+            allBtn.append(el('span', 'oer-cat-n', String(have.length)));
+            const chips = [allBtn];
+            have.forEach((d) => {
+                const b = el('button', 'oer-cat', d.card.title.replace(/ for$/, '') + ' ');
+                b.append(el('span', 'oer-cat-n', d.total.toLocaleString('en-IN')));
+                b.dataset.key = d.card.hs;
+                chips.push(b);
+            });
+            const pick = (key) => {
+                chips.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.key || '') === key)));
+                [...list.children].forEach((li) => { li.hidden = !!key && li.dataset.key !== key; });
+            };
+            chips.forEach((b) => { b.type = 'button'; b.addEventListener('click', () => pick(b.dataset.key || '')); });
+            bar.replaceChildren(...chips);
+            pick('');
             const failed = feeds.filter((d) => d.error).map((d) => SOURCE[d.card.src].name);
             let note = wrap.querySelector('.oer-failed');
             if (failed.length) { if (!note) { note = el('p', 'oer-fhelp oer-failed'); wrap.insertBefore(note, list); } note.textContent = 'Could not read now: ' + [...new Set(failed)].join(', ') + ' – use “Search directly” below for these.'; }
@@ -341,6 +361,7 @@
     }
     function allItem(x) {
         const li = el('li', 'oer-hit oer-hit-all'), top = el('div', 'oer-hit-top');
+        li.dataset.key = x.card.hs;
         top.append(el('span', 'oer-badge-s oer-b-' + x.card.src, SOURCE[x.card.src].name), el('span', 'oer-kind', KINDS.find((k) => k[0] === x.card.kinds[0])[1]));
         const a = el('a', 'oer-hit-title', x.title || 'Untitled');
         a.href = x.url;
