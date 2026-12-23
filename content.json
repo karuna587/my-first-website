@@ -53,7 +53,7 @@
     "images": [
       {
         "name": "University of Madras Campus Building",
-        "image": "Universityimg.png",
+        "image": "Universityimg.jpg",
         "link": ""
       }
     ]
@@ -500,14 +500,14 @@
     "heading": "Dr. S.R. Ranganathan",
     "tagline": "Father of Library Science in India",
     "text": "Dr. S.R. Ranganathan became the first University Librarian at Madras in 1924, a pivotal role that shifted his focus from mathematics to modern information management. The university subsequently sponsored his research travel to London, inspiring him to reform traditional library structures upon his return.",
-    "image": "s r r photo.png",
+    "image": "srr-photo.jpg",
     "link": "index.html?page=dr-s-r-ranganathan"
   },
   "about": {
     "heading": "About University Library",
     "tagline": "The Mother Library of South India",
     "text": "The Madras University Library, established in 1907, is often called the \"mother library\" of all academic libraries in South India. It is housed in a magnificent heritage building built in the Indo-British architectural style.",
-    "image": "uni image.png",
+    "image": "uni-image.jpg",
     "link": "index.html?page=about-university-library"
   },
   "testimonials": {
@@ -627,7 +627,7 @@
         {
           "type": "photo",
           "heading": "",
-          "image": "s r r photo.png",
+          "image": "srr-photo.jpg",
           "caption": ""
         },
         {
@@ -644,7 +644,7 @@
         {
           "type": "photo",
           "heading": "",
-          "image": "uni image.png",
+          "image": "uni-image.jpg",
           "caption": ""
         },
         {

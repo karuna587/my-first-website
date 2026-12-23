@@ -45,6 +45,12 @@
         return c;
     }
     window.upgradeContent = function (c) {
+        /* Big photos were made smaller (same picture, quicker to open). Old names are changed to the new files. */
+        const smaller = { 'Universityimg.png': 'Universityimg.jpg', 'uni image.png': 'uni-image.jpg', 's r r photo.png': 'srr-photo.jpg' };
+        (function rename(o) {
+            if (!o || typeof o !== 'object') return;
+            Object.keys(o).forEach((k) => { if (typeof o[k] === 'string' && smaller[o[k]]) o[k] = smaller[o[k]]; else rename(o[k]); });
+        })(c);
         /* The Library Catalog searches the library's own book list. Its Excel file has no
            Subject, Series or Accession No., so those filters are replaced. */
         if (!c.catalog) c.catalog = { updated: '' };

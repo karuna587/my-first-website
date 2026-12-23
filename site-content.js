@@ -67,6 +67,8 @@
     function cardImage(path, alt) {
         const img = el('img');
         img.alt = alt;
+        img.loading = 'lazy';
+        img.decoding = 'async';
         if (path) img.src = imageUrl(path);
         return img;
     }
