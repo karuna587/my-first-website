@@ -63,6 +63,10 @@
         status: (v) => statusCode(v)
     };
 
+
+    /* Words of an author name, so "Kale B.K." and "B. K. Kale" count as the same person. */
+    const nameWords = (s) => norm(s).split(' ').filter((w) => w.length > 2);
+
     function build(headers, rows) {
         const plain = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const where = {};
@@ -72,26 +76,48 @@
             if (key && where[key] === undefined) where[key] = i;
         });
         if (where.title === undefined) throw new Error('The first row must have a “Title” heading.');
-        const groups = new Map();
+        /* Copies of the same book have the same title and the same author, even when they are
+           typed differently ("Kale B.K." or "B.K. Kale") or have their own call numbers. */
+        const byTitle = new Map();
         let copies = 0;
         rows.forEach((row) => {
             const rec = {};
             ORDER.forEach((k) => { rec[k] = where[k] === undefined ? '' : (CLEAN[k] || tidy)(row[where[k]]); });
             if (!rec.title) return;
             copies++;
-            /* Copies of the same book are shown together. */
-            const key = [rec.title, rec.author, rec.edition, rec.publisher, rec.callNo].map(norm).join('|');
-            const old = groups.get(key);
-            if (old) { old.status.push(rec.status); old.acc.push(rec.acc); } else groups.set(key, { ...rec, status: [rec.status], acc: [rec.acc] });
+            const key = norm(rec.title);
+            if (!byTitle.has(key)) byTitle.set(key, []);
+            byTitle.get(key).push(rec);
         });
         if (!copies) throw new Error('No books were found below the headings.');
-        const used = ORDER.filter((k) => k === 'status' || [...groups.values()].some((r) => k === 'acc' ? r.acc.some(Boolean) : r[k]));
-        const list = [...groups.values()].sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }));
+        const books = [];
+        byTitle.forEach((recs) => {
+            const groups = [];
+            recs.forEach((rec) => {
+                const names = nameWords(rec.author);
+                /* A one-letter spelling difference in a longer name ("Nadodi", "Nododi") is the same person. */
+                const alike = (w, set) => set.has(w) || (w.length > 4 && [...set].some((v) => v.length > 4 && distance(w, v, 1) <= 1));
+                const same = groups.find((g) => !names.length || !g.names.size || names.some((w) => alike(w, g.names)));
+                if (same) { same.recs.push(rec); names.forEach((w) => same.names.add(w)); } else groups.push({ recs: [rec], names: new Set(names) });
+            });
+            groups.forEach((g) => {
+                /* The copy with the most details describes the book. */
+                const filled = (r) => ORDER.filter((k) => r[k]).length;
+                const main = g.recs.slice().sort((a, b) => filled(b) - filled(a))[0];
+                const book = { ...main };
+                ['callNo', 'status', 'acc', 'edition'].forEach((k) => { book[k] = g.recs.map((r) => r[k]); });
+                books.push(book);
+            });
+        });
+        const used = ORDER.filter((k) => k === 'status' || books.some((b) => Array.isArray(b[k]) ? b[k].some(Boolean) : b[k]));
+        books.sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }));
         return {
+            format: 2,
             updated: new Date().toISOString(),
             copies: copies,
             fields: used,
-            rows: list.map((r) => used.map((k) => k === 'status' ? r.status.join(',') : k === 'acc' ? r.acc.join(',') : r[k]))
+            /* Call No., status, accession no. and edition have one value for each copy, joined with |. */
+            rows: books.map((b) => used.map((k) => Array.isArray(b[k]) ? b[k].join('|') : b[k]))
         };
     }
     window.CatalogBuild = { build: build, statusName: (c) => STATUS[c] || c };
@@ -100,27 +126,34 @@
     /* 20 books on each page of results. */
     const PAGE_SIZE = 20;
     const SMALL = /^(a|an|and|the|of|in|on|for|to|by|with|from|at|as|or|is)$/;
+    /* A book scoring less than this is shown under "Less close matches". */
+    const CLOSE = 60;
     let data = null, loading = null, loadedFrom = null;
     let last = null; // the latest search, so sorting and pages can be changed
 
     function prepare(json) {
-        const f = json.fields, at = (k) => f.indexOf(k);
+        const f = json.fields, sep = json.format === 2 ? '|' : ',';
         const books = json.rows.map((row) => {
             const b = {};
             f.forEach((k, i) => { b[k] = row[i] || ''; });
-            b.status = (b.status || 'AV').split(',');
-            b.acc = b.acc ? b.acc.split(',') : [];
+            const each = (k) => json.format === 2 ? String(b[k] || '').split('|') : null;
+            b.status = (b.status || 'AV').split(sep);
+            b.acc = b.acc ? b.acc.split(sep) : [];
+            b.callNos = each('callNo') || b.status.map(() => b.callNo);
+            b.editions = each('edition') || b.status.map(() => b.edition);
+            b.callNo = b.callNos.find(Boolean) || '';
+            b.edition = b.editions.find(Boolean) || '';
             b.free = b.status.filter((s) => s === 'AV').length;
             b.T = ' ' + norm(b.title) + ' ';
             b.A = ' ' + norm(b.author) + ' ';
             b.P = ' ' + norm(b.publisher) + ' ';
             b.S = ' ' + norm(b.subject) + ' ';
-            b.C = String(b.callNo || '').toLowerCase().replace(/\s+/g, '');
+            b.C = b.callNos.map((c) => String(c).toLowerCase().replace(/\s+/g, ''));
             b.I = String(b.isbn || '').toLowerCase().replace(/[^0-9x]/g, '');
-            b.K = ' ' + norm([b.title, b.author, b.publisher, b.place, b.edition, b.year, b.callNo, b.collection, b.subject, b.acc.join(' ')].join(' ')) + ' ' + b.I + ' ';
+            b.K = ' ' + norm([b.title, b.author, b.publisher, b.place, b.editions.join(' '), b.year, b.callNos.join(' '), b.collection, b.subject, b.acc.join(' ')].join(' ')) + ' ' + b.I + ' ';
             return b;
         });
-        return { books: books, updated: json.updated, has: (k) => at(k) >= 0 };
+        return { books: books, updated: json.updated, has: (k) => f.indexOf(k) >= 0, words: {} };
     }
 
     function load() {
@@ -150,27 +183,89 @@
         return 'keyword';
     }
 
+    /* Number of letter changes between two words (stops early above "most"). */
+    function distance(a, b, most) {
+        if (Math.abs(a.length - b.length) > most) return most + 1;
+        let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+            const row = [i];
+            let low = i;
+            for (let j = 1; j <= b.length; j++) {
+                row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                if (row[j] < low) low = row[j];
+            }
+            if (low > most) return most + 1;
+            prev = row;
+        }
+        return prev[b.length];
+    }
+    /* Words in the books that look like a typed word with a small spelling mistake. */
+    function lookAlikes(word, hay) {
+        if (word.length < 5) return [];
+        const most = word.length >= 8 ? 2 : 1;
+        if (!data.words[hay]) {
+            const all = new Set();
+            data.books.forEach((b) => b[hay].split(' ').forEach((w) => { if (w.length > 3) all.add(w); }));
+            data.words[hay] = [...all];
+        }
+        return data.words[hay].filter((w) => w !== word && distance(word, w, most) <= most);
+    }
+
+    /* How well one part of a record matches the typed words: 100 is an exact match. */
+    function rate(text, phrase, list) {
+        if (text === ' ' + phrase + ' ') return 100;
+        if (text.startsWith(' ' + phrase + ' ')) return 92;
+        if (text.includes(' ' + phrase + ' ')) return 85;
+        if (list.every((w) => text.includes(' ' + w + ' '))) return 75;
+        if (list.every((w) => text.includes(' ' + w))) return 65;
+        return 0;
+    }
+
     function find(words, field) {
         const books = data.books;
         if (field === 'isbn') {
             const q = words.toLowerCase().replace(/[^0-9x]/g, '');
-            return q ? books.filter((b) => b.I.includes(q)) : [];
+            if (!q) return [];
+            return books.map((b) => ({ b: b, s: b.I === q ? 100 : b.I.includes(q) ? 70 : 0 })).filter((r) => r.s);
         }
         if (field === 'callNo') {
             const q = words.toLowerCase().replace(/\s+/g, '');
-            const start = books.filter((b) => b.C.startsWith(q));
-            return start.length ? start : books.filter((b) => b.C.includes(q));
+            if (!q) return [];
+            return books.map((b) => ({ b: b, s: b.C.includes(q) ? 100 : b.C.some((c) => c.startsWith(q)) ? 80 : b.C.some((c) => c.includes(q)) ? 50 : 0 })).filter((r) => r.s);
         }
         if (field === 'acc') {
             const q = words.trim().toLowerCase();
-            return books.filter((b) => b.acc.some((a) => a.toLowerCase() === q));
+            return books.filter((b) => b.acc.some((a) => a.toLowerCase() === q)).map((b) => ({ b: b, s: 100 }));
         }
-        let list = norm(words).split(' ').filter(Boolean);
+        const phrase = norm(words);
+        let list = phrase.split(' ').filter(Boolean);
         const main = list.filter((w) => !SMALL.test(w));
         if (main.length) list = main;
         if (!list.length) return [];
-        const hay = { title: 'T', author: 'A', publisher: 'P', subject: 'S' }[field] || 'K';
-        return books.filter((b) => list.every((w) => b[hay].includes(' ' + w)));
+        const parts = { title: [['T', 1]], author: [['A', 1]], publisher: [['P', 1]], subject: [['S', 1]] }[field]
+            || [['T', 1], ['A', 0.9], ['S', 0.8], ['P', 0.7], ['K', 0.6]];
+        const scored = [];
+        books.forEach((b) => {
+            let s = 0;
+            parts.forEach(([hay, weight]) => { const r = rate(b[hay], phrase, list) * weight; if (r > s) s = r; });
+            if (s) scored.push({ b: b, s: s });
+        });
+        if (scored.length >= PAGE_SIZE) return scored;
+        /* Few strong results: also show books that are nearly right (one word missing, or a small spelling mistake). */
+        const seen = new Set(scored.map((r) => r.b));
+        const hay = parts[parts.length - 1][0];
+        const near = list.map((w) => [w, ...lookAlikes(w, hay)]);
+        const need = list.length >= 3 ? list.length - 1 : list.length;
+        books.forEach((b) => {
+            if (seen.has(b)) return;
+            let exact = 0, close = 0;
+            near.forEach((forms) => {
+                if (b[hay].includes(' ' + forms[0])) exact++;
+                else if (forms.slice(1).some((f) => b[hay].includes(' ' + f + ' '))) close++;
+            });
+            if (exact + close >= need && exact + close > 0) scored.push({ b: b, s: 20 + Math.round(35 * exact / list.length) + Math.round(20 * close / list.length) - (exact + close < list.length ? 15 : 0) });
+        });
+        return scored;
     }
 
     const NAMES = { keyword: 'all fields', title: 'Title', author: 'Author', publisher: 'Publisher', isbn: 'ISBN', callNo: 'Call No.', acc: 'Accession No.', subject: 'Subject' };
@@ -185,7 +280,8 @@
                 const wider = find(words, 'keyword');
                 if (wider.length) { note = 'Nothing was found in ' + NAMES[field] + ', so all fields were searched.'; found = wider; field = 'keyword'; }
             }
-            last = { words: words, field: field, note: note, all: found, sort: 'title', onlyFree: false, page: 0 };
+            found.forEach((r) => { r.b.rank = r.s; });
+            last = { words: words, field: field, note: note, all: found.map((r) => r.b), sort: 'rank', onlyFree: false, page: 0 };
             draw();
         }).catch(() => showMessage('The Library Catalog could not load. Please check your internet connection and try again.'));
     }
@@ -257,7 +353,8 @@
         if (b.status.length > 1 || b.acc.some(Boolean)) {
             const list = el('ul', 'cat-copies');
             b.status.forEach((s, i) => {
-                const li = el('li', '', (b.status.length > 1 ? 'Copy ' + (i + 1) + ': ' : '') + CatalogBuild.statusName(s) + (b.acc[i] ? ' (Acc. No. ' + b.acc[i] + ')' : ''));
+                const parts = [b.callNos[i] ? 'Call No. ' + b.callNos[i] : '', b.editions[i] && b.editions[i] !== b.edition ? b.editions[i] : '', b.acc[i] ? 'Acc. No. ' + b.acc[i] : ''].filter(Boolean);
+                const li = el('li', '', (b.status.length > 1 ? 'Copy ' + (i + 1) + ': ' : '') + CatalogBuild.statusName(s) + (parts.length ? ' (' + parts.join(', ') + ')' : ''));
                 li.dataset.s = s === 'AV' ? 'yes' : s === 'IS' ? 'out' : 'no';
                 list.append(li);
             });
@@ -278,7 +375,7 @@
         const lines = el('div', 'cat-lines');
         const by = [b.author, [b.place, b.publisher].filter(Boolean).join(': ')].filter(Boolean);
         if (by.length) { const a = el('div', 'cat-author'); a.append(marked(by.join(' · '), last.words)); lines.append(a); }
-        if (b.callNo) { const c = el('div', 'cat-codes'); c.append('Call No. ', el('b', '', b.callNo)); lines.append(c); }
+        if (b.callNo) { const c = el('div', 'cat-codes'); c.append('Call No. ', el('b', '', b.callNo), b.status.length > 1 ? ' · ' + b.status.length + ' copies' : ''); lines.append(c); }
         body.append(title, lines);
         const more = details(b);
         more.hidden = true;
@@ -292,7 +389,8 @@
     function sorted() {
         let list = last.onlyFree ? last.all.filter((b) => b.free) : last.all.slice();
         const by = (k) => (a, b) => (a[k] || '~').localeCompare(b[k] || '~', 'en', { sensitivity: 'base', numeric: true });
-        list.sort(last.sort === 'author' ? by('author') : by('title'));
+        if (last.sort === 'rank') list.sort((a, b) => b.rank - a.rank || by('title')(a, b));
+        else list.sort(last.sort === 'author' ? by('author') : by('title'));
         return list;
     }
     function pager(total) {
@@ -323,8 +421,9 @@
     function draw(moved) {
         const b = box(), list = sorted(), total = list.length;
         const quote = '“' + last.words + '”', where = last.field === 'keyword' ? '' : ' in ' + NAMES[last.field];
-        const titles = total === 1 ? '1 title' : total.toLocaleString('en-IN') + ' titles';
-        b.replaceChildren(head(total ? [el('strong', '', titles), ' found for ' + quote + where] : 'No books found for ' + quote + where + '.'));
+        b.replaceChildren();
+        if (!last.all.length) b.append(head('No books found for ' + quote + where + '.'));
+        else if (last.all.every((x) => x.rank < CLOSE)) b.append(head('No exact match for ' + quote + '. These are the closest books.'));
         if (last.note) b.append(el('p', 'cat-note', last.note));
         if (!last.all.length) {
             b.append(el('p', 'cat-note', 'Try fewer words, check the spelling, or choose Keyword to search all fields.'));
@@ -334,6 +433,11 @@
         const tools = el('div', 'cat-tools');
         const sortLabel = el('label', '', 'Sort by ');
         const sort = el('select');
+        /* Best matches come first until a sort is chosen. */
+        const first = el('option', '', 'Best match');
+        first.value = 'rank';
+        first.hidden = true;
+        sort.append(first);
         [['title', 'Title A–Z'], ['author', 'Author A–Z']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sort.append(o); });
         sort.value = last.sort;
         sort.addEventListener('change', () => { last.sort = sort.value; last.page = 0; draw(); });
@@ -347,7 +451,16 @@
         b.append(tools);
         if (!total) b.append(el('p', 'cat-note', 'None of these books is available right now. Untick “Available only” to see them all.'));
         const start = last.page * PAGE_SIZE, ol = el('ol', 'cat-list');
-        list.slice(start, start + PAGE_SIZE).forEach((book) => ol.append(item(book)));
+        const strong = last.sort === 'rank' && list.some((x) => x.rank >= CLOSE);
+        list.slice(start, start + PAGE_SIZE).forEach((book, i) => {
+            const n = start + i;
+            if (strong && book.rank < CLOSE && (n === 0 || list[n - 1].rank >= CLOSE)) {
+                const li = el('li', 'cat-divider', 'Less close matches');
+                li.setAttribute('role', 'separator');
+                ol.append(li);
+            }
+            ol.append(item(book));
+        });
         b.append(ol);
         const nav = pager(total);
         if (nav) b.append(nav);

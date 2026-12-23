@@ -1030,6 +1030,7 @@
         .cat-list { margin: 0; padding: 0 1.5rem; list-style: none; }
         .cat-item { display: grid; grid-template-columns: 1fr; padding: 0.85rem 0; border-bottom: 1px solid var(--border-color); }
         .cat-item:last-child { border-bottom: 0; }
+        .cat-divider { padding: 1.1rem 0 0.4rem; border-bottom: 2px solid var(--border-color); font-size: 0.8rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #64748b; }
         .cat-avail { align-self: start; text-align: center; padding: 0.5rem 0.25rem; border-radius: 10px; line-height: 1.15; }
         .cat-avail b { display: block; font-size: 1.35rem; }
         .cat-avail small { font-size: 0.72rem; font-weight: 700; }
@@ -1631,7 +1632,7 @@
     </footer>
 
     <!-- Library Catalog search (books from the library's SOUL Excel file, in catalog.json) -->
-    <script src="catalog.js?v=5"></script>
+    <script src="catalog.js?v=6"></script>
     <!-- JavaScript Interactions -->
     <script>
         const searchConfig = {
@@ -1882,7 +1883,7 @@ html[data-theme="night"] .page-links a,html[data-theme="night"] .page-path a{col
 
 html[data-theme="night"] .more-link{background:#f5c542;color:#241a00}html[data-theme="night"] .more-link:hover{background:#ffffff}
 html[data-theme="blue"] .more-link{border-radius:40px}
-html[data-theme="night"] .cat-tools{background:#0a0a0a;border-color:#2b2b2b;color:#d0d0d0}html[data-theme="night"] .cat-tools select{background:#1b1b1b;color:#f2f2f2;border-color:#555}html[data-theme="night"] .cat-free input{accent-color:#f5c542}html[data-theme="night"] .cat-ed,html[data-theme="night"] .cat-pages .gap,html[data-theme="night"] .cat-facts small{color:#b0b0b0}html[data-theme="night"] .cat-note{color:#fdba74}html[data-theme="night"] .cat-item,html[data-theme="night"] .cat-pages{border-color:#2b2b2b}html[data-theme="night"] .cat-title,html[data-theme="night"] .cat-info h3{color:#f5c542}html[data-theme="night"] .cat-lines,html[data-theme="night"] .cat-codes,html[data-theme="night"] .cat-by,html[data-theme="night"] .cat-meta,html[data-theme="night"] .cat-copies{color:#d0d0d0}html[data-theme="night"] .cat-codes b,html[data-theme="night"] .cat-facts b{color:#ffffff}html[data-theme="night"] .cat-list mark{background:#f5c542;color:#000000}html[data-theme="night"] .cat-card{background:#121212;border:1px solid #2b2b2b}html[data-theme="night"] .cat-kicker{color:#f5c542}html[data-theme="night"] .cat-status.yes,html[data-theme="night"] .cat-avail.yes{background:#0f2e1b;color:#86efac}html[data-theme="night"] .cat-status.out,html[data-theme="night"] .cat-avail.out{background:#3a2208;color:#fdba74}html[data-theme="night"] .cat-status.no,html[data-theme="night"] .cat-avail.no{background:#262626;color:#e0e0e0}html[data-theme="night"] .cat-pages button{background:#121212;color:#f5c542;border-color:#555}html[data-theme="night"] .cat-pages button.on{background:#f5c542;color:#241a00;border-color:#f5c542}
+html[data-theme="night"] .cat-tools{background:#0a0a0a;border-color:#2b2b2b;color:#d0d0d0}html[data-theme="night"] .cat-tools select{background:#1b1b1b;color:#f2f2f2;border-color:#555}html[data-theme="night"] .cat-free input{accent-color:#f5c542}html[data-theme="night"] .cat-ed,html[data-theme="night"] .cat-pages .gap,html[data-theme="night"] .cat-facts small{color:#b0b0b0}html[data-theme="night"] .cat-note{color:#fdba74}html[data-theme="night"] .cat-divider{color:#b0b0b0;border-color:#2b2b2b}html[data-theme="night"] .cat-item,html[data-theme="night"] .cat-pages{border-color:#2b2b2b}html[data-theme="night"] .cat-title,html[data-theme="night"] .cat-info h3{color:#f5c542}html[data-theme="night"] .cat-lines,html[data-theme="night"] .cat-codes,html[data-theme="night"] .cat-by,html[data-theme="night"] .cat-meta,html[data-theme="night"] .cat-copies{color:#d0d0d0}html[data-theme="night"] .cat-codes b,html[data-theme="night"] .cat-facts b{color:#ffffff}html[data-theme="night"] .cat-list mark{background:#f5c542;color:#000000}html[data-theme="night"] .cat-card{background:#121212;border:1px solid #2b2b2b}html[data-theme="night"] .cat-kicker{color:#f5c542}html[data-theme="night"] .cat-status.yes,html[data-theme="night"] .cat-avail.yes{background:#0f2e1b;color:#86efac}html[data-theme="night"] .cat-status.out,html[data-theme="night"] .cat-avail.out{background:#3a2208;color:#fdba74}html[data-theme="night"] .cat-status.no,html[data-theme="night"] .cat-avail.no{background:#262626;color:#e0e0e0}html[data-theme="night"] .cat-pages button{background:#121212;color:#f5c542;border-color:#555}html[data-theme="night"] .cat-pages button.on{background:#f5c542;color:#241a00;border-color:#f5c542}
 /* ---- University Blue ---- */
 /* shared: lets each theme choose its colours */
 html[data-theme="blue"] .duo-viewport::before,html[data-theme="blue"] .publisher-carousel-container::before,html[data-theme="blue"] .reviews-viewport::before{background:linear-gradient(to right,var(--fade),transparent)!important}
