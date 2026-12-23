@@ -107,7 +107,7 @@
         { src: 'nptel', hs: 'nptel', title: 'NPTEL courses & video lectures', levels: ['ug', 'pg'], kinds: ['course', 'video'],
           uses: [], url: (w) => 'https://nptel.ac.in/courses#q=' + enc(w),
           what: 'IIT and IISc courses with videos, transcripts and assignments. Use the UG / PG filter on the NPTEL page.' },
-        { src: 'epgp', hs: 'epgp', hsNote: 'Results: e-PG Pathshala (UGC) courses on SWAYAM.', title: 'e-PG Pathshala modules', levels: ['pg', 'ug'], kinds: ['module', 'video'],
+        { src: 'epgp', hs: 'epgp', title: 'e-PG Pathshala modules', levels: ['pg', 'ug'], kinds: ['module', 'video'],
           uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'inflibnet_epgp'), via: 'NDLI',
           what: 'e-PG Pathshala modules, searched through NDLI (NDLI lists every e-PG Pathshala module and links back to it).' },
         { src: 'eadhyayan', hs: 'eadhyayan', title: 'e-Adhyayan e-books', levels: ['pg', 'ug'], kinds: ['book'],
@@ -116,7 +116,7 @@
         { src: 'epathya', title: 'e-Pathya offline course packages', levels: ['pg'], kinds: ['module'],
           uses: [], url: () => 'https://epgp.inflibnet.ac.in/', browse: true,
           what: 'Downloadable course packages for offline study. Opens on the e-PG Pathshala portal – choose e-Pathya there.' },
-        { src: 'cec', hs: 'cec', hsNote: 'Results: CEC courses on SWAYAM.', title: 'CEC e-content & video lectures', levels: ['ug', 'pg'], kinds: ['video', 'module', 'course'],
+        { src: 'cec', hs: 'cec', title: 'CEC e-content & video lectures', levels: ['ug', 'pg'], kinds: ['video', 'module', 'course'],
           uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'cec'), via: 'NDLI',
           what: 'CEC (UGC) video lectures and e-content, searched through NDLI, which lists CEC material and links back to it.' },
         { src: 'egyankosh', hs: 'egyankosh', title: 'eGyanKosh (IGNOU) study material', levels: ['ug', 'pg', 'exam'], kinds: ['book', 'module', 'video'],
@@ -241,8 +241,9 @@
 
     /* ---------- Results pulled through the OER helper (Cloudflare Worker) ---------- */
     const hitCache = new Map();
-    function helperUrl(card, words, f, start) {
+    function helperUrl(card, words, f, start, token) {
         const p = new URLSearchParams({ src: card.hs, q: words, start: String(start || 0) });
+        if (token) p.set('token', token);
         if (f.from) p.set('from', f.from);
         if (f.to) p.set('to', f.to);
         if (f.newest) p.set('newest', '1');
@@ -343,7 +344,7 @@
         }
         function fetchRound() {
             const todo = feeds.filter((d) => d.start === 0 || d.more);
-            return Promise.all(todo.map((d) => loadHits(helperUrl(d.card, words, f, d.start)).then((r) => {
+            return Promise.all(todo.map((d) => loadHits(helperUrl(d.card, words, f, d.start, d.next)).then((r) => {
                 if (!r || !r.ok) { d.error = (r && r.error) || 'error'; d.more = false; return; }
                 if (!d.start) d.total = r.total || 0;
                 (r.items || []).forEach((x, i) => {
@@ -352,6 +353,7 @@
                     pool.push({ ...x, card: d.card, s: score(x, words, i) });
                 });
                 d.more = !!r.more;
+                d.next = r.next || null;
                 d.start += 10;
             })));
         }
