@@ -547,7 +547,7 @@
             go.type = 'submit';
             form.append(input, go);
             const note = el('p', 'oer-note');
-            note.append(el('strong', '', 'Free and safe to use: '), 'only openly licensed or public-domain materials are shown, from DOAJ, Internet Archive, Open Library, Wikimedia Commons and Zenodo. Each result shows its licence. Before you copy, share or change a material, check its licence and give credit to the author.');
+            note.append(el('strong', '', 'Government and INFLIBNET sources only: '), 'SWAYAM, SWAYAM Plus, NPTEL, e-PG Pathshala, e-Adhyayan, e-Pathya, CEC, eGyanKosh, NDLI, Shodhganga and Shodhgangotri. Use the filters on the left; results open on each source\u2019s own website. Check the terms of use there and give credit to the author.');
             body.append(form, note);
             card.append(body);
             const results = el('div', 'oer-results');
@@ -576,7 +576,7 @@
             window.addEventListener('popstate', fromAddress);
             main.fromAddress = fromAddress;
         }
-        $('#oerInput').placeholder = (tab && tab.placeholder) || 'Search free books, articles, videos, images and courses...';
+        $('#oerInput').placeholder = (tab && tab.placeholder) || 'Search courses, e-content, exam papers and theses...';
         document.title = name + ' search - Chepauk Campus Library';
         if (!main.searched) { main.searched = true; main.fromAddress(); }
     }

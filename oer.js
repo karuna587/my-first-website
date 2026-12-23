@@ -1,17 +1,12 @@
-/* OER (Open Educational Resources) search.
-   One search box looks in free, openly licensed or public-domain collections at the same time:
-     Books             Internet Archive (Creative Commons or public domain only), Open Library (public scans), Zenodo
-     Journal articles  DOAJ (Directory of Open Access Journals)
-     Videos            Internet Archive (Creative Commons or public domain only), Wikimedia Commons
-     Images            Wikimedia Commons
-     Courses & lessons Zenodo lessons and presentations, and links to course websites
-   Every result links to the item on its own website, with its licence. Nothing is copied to this website.
-   If one collection does not answer, the others still show.
-   When a Google Programmable Search Engine ID is saved in the Admin Portal, "OER websites (Google)"
-   comes first: Google results from only the OER websites chosen in that search engine. */
+/* OER (Open Educational Resources) search - Government of India and INFLIBNET sources only.
+   Sources: SWAYAM, SWAYAM Plus, NPTEL, e-PG Pathshala, e-Adhyayan, e-Pathya, CEC, eGyanKosh,
+            NDLI (National Digital Library of India), Shodhganga, Shodhgangotri.
+   These websites do not allow other websites to read their results directly, so this page builds
+   the right search address for each source (with the filters that source understands) and the
+   results open on the source's own website. Nothing is copied to this website.
+   Filters on the left work like OERSI: Source, Level, Material type, Year, Language. */
 (function () {
     'use strict';
-    const WAIT = 9000;
 
     function el(tag, className, text) {
         const n = document.createElement(tag);
@@ -19,503 +14,341 @@
         if (text !== undefined && text !== null) n.textContent = text;
         return n;
     }
-    /* Only normal web addresses are used. */
-    function safe(url) {
-        url = String(url || '').trim();
-        if (url.startsWith('//')) url = 'https:' + url;
-        return /^https?:\/\//i.test(url) ? url.replace(/^http:/i, 'https:') : '';
-    }
-    const plain = (html) => (new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
-    const short = (text, n) => { text = plain(text); return text.length > n ? text.slice(0, n).replace(/\s+\S*$/, '') + '…' : text; };
-    /* Words only: signs that mean something special to the search websites are removed. */
-    const wordsOf = (text) => String(text).replace(/[+\-=&|<>!(){}[\]^"~*?:\\/]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 10);
+    const enc = encodeURIComponent;
+    const THIS_YEAR = new Date().getFullYear();
 
-    function getJson(url) {
-        const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
-        return fetch(url, { signal: stop.signal })
-            .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-            .finally(() => clearTimeout(timer));
+    /* ---------- Filter choices ---------- */
+    const LEVELS = [
+        ['ug', 'Undergraduate (UG)'],
+        ['pg', 'Postgraduate (PG)'],
+        ['exam', 'Competitive exams'],
+        ['entrance', 'Entrance exams'],
+        ['research', 'Research (PhD)']
+    ];
+    const KINDS = [
+        ['course', 'Online courses (MOOCs)'],
+        ['module', 'e-Content modules'],
+        ['video', 'Video lectures'],
+        ['book', 'e-Books & study material'],
+        ['paper', 'Question papers'],
+        ['thesis', 'Theses & synopses']
+    ];
+    const LANGS = [['', 'Any language'], ['eng', 'English'], ['hin', 'Hindi'], ['tam', 'Tamil']];
+
+    /* ---------- The sources (who runs them and what they offer) ---------- */
+    const SOURCES = [
+        { id: 'swayam', name: 'SWAYAM', home: 'https://swayam.gov.in/', by: 'Ministry of Education, Government of India',
+          about: 'India’s national MOOC platform: free undergraduate and postgraduate courses across engineering, sciences, humanities, management and law.' },
+        { id: 'swayamplus', name: 'SWAYAM Plus', home: 'https://swayamplus.education.gov.in/', by: 'Ministry of Education, Government of India',
+          about: 'Companion to SWAYAM with industry-aligned employability and skill programmes.' },
+        { id: 'nptel', name: 'NPTEL', home: 'https://nptel.ac.in/', by: 'IITs and IISc',
+          about: 'Open video lectures, transcripts and problem sets, mainly for engineering, technology and core sciences.' },
+        { id: 'epgp', name: 'e-PG Pathshala', home: 'https://epgp.inflibnet.ac.in/', by: 'INFLIBNET Centre for UGC',
+          about: 'Peer-reviewed, curriculum-based e-text modules and video lectures in 70+ postgraduate subjects.' },
+        { id: 'eadhyayan', name: 'e-Adhyayan', home: 'https://epgp.inflibnet.ac.in/', by: 'INFLIBNET Centre',
+          about: 'Companion to e-PG Pathshala with 700+ open-access postgraduate e-books.' },
+        { id: 'epathya', name: 'e-Pathya', home: 'https://epgp.inflibnet.ac.in/', by: 'INFLIBNET Centre',
+          about: 'Companion to e-PG Pathshala with offline, downloadable course packages.' },
+        { id: 'cec', name: 'CEC', full: 'Consortium for Educational Communication', home: 'https://cec.nic.in/', by: 'UGC inter-university centre',
+          about: 'Open undergraduate e-content and video lectures across arts, humanities, social sciences and natural sciences.' },
+        { id: 'egyankosh', name: 'eGyanKosh', home: 'https://egyankosh.ac.in/', by: 'IGNOU',
+          about: 'IGNOU’s national digital repository of self-learning print modules and video programmes for open and distance learning.' },
+        { id: 'ndli', name: 'NDLI', full: 'National Digital Library of India', home: 'https://www.ndl.gov.in/', by: 'IIT Kharagpur for the Ministry of Education',
+          about: 'Single-window library of open academic books, articles, lecture notes, question papers and exam material from Indian and global institutions.' },
+        { id: 'shodhganga', name: 'Shodhganga', home: 'https://shodhganga.inflibnet.ac.in/', by: 'INFLIBNET Centre',
+          about: 'Full-text PhD theses and dissertations from Indian universities.' },
+        { id: 'shodhgangotri', name: 'Shodhgangotri', home: 'https://shodhgangotri.inflibnet.ac.in/', by: 'INFLIBNET Centre',
+          about: 'Approved PhD research synopses (research in progress) from Indian universities.' }
+    ];
+    const SOURCE = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
+
+    /* ---------- Search addresses ---------- */
+    /* NDLI: educationalLevel[]=ug|pg, inLanguage[]=eng, sourceOrganization[]=nptel|inflibnet_epgp|cec ... */
+    function ndliHe(words, f, provider) {
+        const p = new URLSearchParams({ key: words });
+        if (f.levels.includes('ug')) p.append('educationalLevel[]', 'ug');
+        if (f.levels.includes('pg')) p.append('educationalLevel[]', 'pg');
+        if (f.lang) p.append('inLanguage[]', f.lang);
+        if (provider) p.append('sourceOrganization[]', provider);
+        return 'https://www.ndl.gov.in/he_search?' + p;
+    }
+    /* NDLI career development (competitive and entrance exams): examYear[]=2025 ... */
+    function ndliCd(words, f) {
+        const p = new URLSearchParams({ key: words });
+        if (f.from && f.to && f.to - f.from <= 15) for (let y = f.to; y >= f.from; y--) p.append('examYear[]', String(y));
+        return 'https://www.ndl.gov.in/cd_search?' + p;
+    }
+    /* DSpace sites (Shodhganga, Shodhgangotri, eGyanKosh): year range and newest first. */
+    function dspace(site, words, f) {
+        const p = new URLSearchParams({ query: words });
+        if (f.from || f.to) {
+            p.set('filtername', 'dateIssued');
+            p.set('filterquery', '[' + (f.from || 1900) + ' TO ' + (f.to || THIS_YEAR) + ']');
+            p.set('filtertype', 'equals');
+        }
+        if (f.newest) { p.set('sort_by', 'dc.date.issued_dt'); p.set('order', 'desc'); }
+        return site + 'simple-search?' + p;
     }
 
-    /* Licence names. Creative Commons addresses and codes become "CC BY-SA 4.0" and so on. */
-    function licenceFromUrl(url) {
-        const u = String(url || '').toLowerCase();
-        let m = u.match(/creativecommons\.org\/licenses\/([a-z-]+)\/?([\d.]+)?/);
-        if (m && m[1] === 'publicdomain') return 'Public domain';
-        if (m) return 'CC ' + m[1].toUpperCase() + (m[2] ? ' ' + m[2] : '');
-        if (/publicdomain\/zero/.test(u)) return 'CC0 (public domain)';
-        if (/publicdomain/.test(u)) return 'Public domain';
-        return '';
-    }
-    function licenceFromCode(code) {
-        const c = String(code || '').toLowerCase();
-        if (c === 'cc-zero' || c === 'cc0-1.0' || c === 'cc0') return 'CC0 (public domain)';
-        const m = c.match(/^cc-([a-z-]+?)-?([\d.]+)?$/);
-        return m ? 'CC ' + m[1].toUpperCase() + (m[2] ? ' ' + m[2] : '') : '';
+    /* Each card is one search on one source. uses = the filters that source understands. */
+    const CARDS = [
+        { src: 'ndli', title: 'NDLI – UG & PG study material', levels: ['ug', 'pg'], kinds: ['module', 'video', 'book', 'paper', 'course'],
+          uses: ['level', 'language'], url: (w, f) => ndliHe(w, f),
+          what: 'Books, lecture notes, e-content and university question papers marked for undergraduate and postgraduate courses.' },
+        { src: 'ndli', title: 'NDLI – Competitive & entrance exam material', levels: ['exam', 'entrance'], kinds: ['paper', 'book'],
+          uses: ['year'], url: (w, f) => ndliCd(w, f),
+          what: 'Previous question papers and practice sets (banking, SSC, railways, entrance tests and more) from NDLI Career Development.' },
+        { src: 'swayam', title: 'SWAYAM courses', levels: ['ug', 'pg'], kinds: ['course', 'video'],
+          uses: [], url: (w) => 'https://swayam.gov.in/courses?search=' + enc(w),
+          what: 'Free MOOCs from universities, UGC, CEC, IGNOU, NPTEL and other national coordinators.' },
+        { src: 'swayamplus', title: 'SWAYAM Plus programmes', levels: ['ug', 'pg', 'exam'], kinds: ['course'],
+          uses: [], url: () => 'https://swayamplus.education.gov.in/', browse: true,
+          what: 'Skill and employability courses. This site has no search address, so it opens on its home page – use its own search box there.' },
+        { src: 'nptel', title: 'NPTEL courses & video lectures', levels: ['ug', 'pg'], kinds: ['course', 'video'],
+          uses: [], url: (w) => 'https://nptel.ac.in/courses#q=' + enc(w),
+          what: 'IIT and IISc courses with videos, transcripts and assignments. Use the UG / PG filter on the NPTEL page.' },
+        { src: 'epgp', title: 'e-PG Pathshala modules', levels: ['pg', 'ug'], kinds: ['module', 'video'],
+          uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'inflibnet_epgp'), via: 'NDLI',
+          what: 'e-PG Pathshala modules, searched through NDLI (NDLI lists every e-PG Pathshala module and links back to it).' },
+        { src: 'eadhyayan', title: 'e-Adhyayan e-books', levels: ['pg', 'ug'], kinds: ['book'],
+          uses: [], url: () => 'https://epgp.inflibnet.ac.in/', browse: true,
+          what: 'Postgraduate e-books made from e-PG Pathshala. Opens on the e-PG Pathshala portal – choose e-Adhyayan there.' },
+        { src: 'epathya', title: 'e-Pathya offline course packages', levels: ['pg'], kinds: ['module'],
+          uses: [], url: () => 'https://epgp.inflibnet.ac.in/', browse: true,
+          what: 'Downloadable course packages for offline study. Opens on the e-PG Pathshala portal – choose e-Pathya there.' },
+        { src: 'cec', title: 'CEC e-content & video lectures', levels: ['ug', 'pg'], kinds: ['video', 'module', 'course'],
+          uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'cec'), via: 'NDLI',
+          what: 'CEC (UGC) video lectures and e-content, searched through NDLI, which lists CEC material and links back to it.' },
+        { src: 'egyankosh', title: 'eGyanKosh (IGNOU) study material', levels: ['ug', 'pg', 'exam'], kinds: ['book', 'module', 'video'],
+          uses: ['year', 'newest'], url: (w, f) => dspace('https://egyankosh.ac.in/', w, f),
+          what: 'IGNOU self-learning material (units and blocks) and video programmes.' },
+        { src: 'shodhganga', title: 'Shodhganga theses', levels: ['research'], kinds: ['thesis'],
+          uses: ['year', 'newest'], url: (w, f) => dspace('https://shodhganga.inflibnet.ac.in/', w, f),
+          what: 'Full-text PhD theses from Indian universities.' },
+        { src: 'shodhgangotri', title: 'Shodhgangotri synopses', levels: ['research'], kinds: ['thesis'],
+          uses: ['year', 'newest'], url: (w, f) => dspace('https://shodhgangotri.inflibnet.ac.in/', w, f),
+          what: 'PhD synopses and research proposals (research in progress).' }
+    ];
+
+    /* Choice from the home-page search box ("type" in the address). */
+    function preset(type) {
+        const t = String(type || '').toLowerCase();
+        const f = { sources: [], levels: [], kinds: [], from: 0, to: 0, lang: '', newest: false };
+        if (/ug|pg|course/.test(t)) f.levels = ['ug', 'pg'];
+        else if (/competitive|entrance|exam/.test(t)) f.levels = ['exam', 'entrance'];
+        else if (/thes|research/.test(t)) f.levels = ['research'];
+        else if (/book/.test(t)) f.kinds = ['book'];
+        else if (/video/.test(t)) f.kinds = ['video'];
+        return f;
     }
 
-    /* ---------- The collections ---------- */
-    function archive(kind) {
-        return (words, page, size) => {
-            const w = wordsOf(words);
-            if (!w.length) return Promise.resolve([]);
-            const q = '(' + w.join(' AND ') + ') AND licenseurl:(*creativecommons.org* OR *publicdomain*) AND mediatype:(' + (kind === 'video' ? 'movies' : 'texts') + ')';
-            const p = new URLSearchParams({ q, rows: size, page, output: 'json' });
-            ['identifier', 'title', 'creator', 'year', 'licenseurl', 'description'].forEach((f) => p.append('fl[]', f));
-            return getJson('https://archive.org/advancedsearch.php?' + p).then((d) => (d.response.docs || []).map((x) => ({
-                kind, title: [].concat(x.title || x.identifier)[0], by: [].concat(x.creator || []).slice(0, 3).join('; '), year: x.year || '',
-                url: 'https://archive.org/details/' + encodeURIComponent(x.identifier), thumb: 'https://archive.org/services/img/' + encodeURIComponent(x.identifier),
-                about: short([].concat(x.description || [])[0], 260), source: 'Internet Archive', licence: licenceFromUrl([].concat(x.licenseurl)[0]), licenceUrl: safe([].concat(x.licenseurl)[0])
-            })).filter((x) => x.licence));
-        };
+    /* ---------- Page ---------- */
+    let state = null;
+
+    function shown(card, f) {
+        if (f.sources.length && !f.sources.includes(card.src)) return false;
+        if (f.levels.length && !card.levels.some((l) => f.levels.includes(l))) return false;
+        if (f.kinds.length && !card.kinds.some((k) => f.kinds.includes(k))) return false;
+        return true;
     }
-    function openLibrary(words, page, size) {
-        const w = wordsOf(words);
-        if (!w.length) return Promise.resolve([]);
-        const p = new URLSearchParams({ q: w.join(' ') + ' ebook_access:public', fields: 'key,title,author_name,first_publish_year,cover_i,ebook_access,first_sentence,publisher', limit: size, page });
-        return getJson('https://openlibrary.org/search.json?' + p).then((d) => (d.docs || []).filter((x) => x.ebook_access === 'public').map((x) => ({
-            kind: 'book', title: x.title, by: (x.author_name || []).slice(0, 3).join('; '), year: x.first_publish_year || '',
-            url: 'https://openlibrary.org' + x.key, thumb: x.cover_i ? 'https://covers.openlibrary.org/b/id/' + x.cover_i + '-S.jpg' : '',
-            about: short([].concat(x.first_sentence || [])[0], 260), source: 'Open Library', licence: 'Free to read (public scan)', licenceUrl: ''
-        })));
-    }
-    function doaj(words, page, size) {
-        const w = wordsOf(words);
-        if (!w.length) return Promise.resolve([]);
-        return getJson('https://doaj.org/api/search/articles/' + encodeURIComponent(w.join(' AND ')) + '?' + new URLSearchParams({ page, pageSize: size }))
-            .then((d) => (d.results || []).map((r) => {
-                const b = r.bibjson || {}, doi = (b.identifier || []).find((i) => i.type === 'doi'), full = (b.link || []).find((l) => l.type === 'fulltext');
-                return {
-                    kind: 'article', title: b.title, by: (b.author || []).slice(0, 3).map((a) => a.name).join('; ') + ((b.author || []).length > 3 ? ' and others' : ''),
-                    year: b.year || '', about: short(b.abstract, 260), url: safe(full && full.url) || (doi ? 'https://doi.org/' + doi.id : ''),
-                    source: 'DOAJ' + (b.journal && b.journal.title ? ' · ' + b.journal.title : ''), licence: 'Open access journal', licenceUrl: ''
-                };
-            }));
-    }
-    function commons(kind) {
-        return (words, page, size) => {
-            const w = wordsOf(words);
-            if (!w.length) return Promise.resolve([]);
-            const p = new URLSearchParams({
-                action: 'query', generator: 'search', gsrsearch: w.join(' ') + (kind === 'video' ? ' filetype:video' : ' filetype:bitmap|drawing'),
-                gsrnamespace: 6, gsrlimit: size, gsroffset: (page - 1) * size, prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: 320,
-                iiextmetadatafilter: 'LicenseShortName|Artist|ObjectName|DateTimeOriginal|ImageDescription', format: 'json', formatversion: 2, origin: '*'
+
+    function checkGroup(title, items, list, counts, onChange, open) {
+        const box = el('details', 'oer-fgroup');
+        box.open = open !== false;
+        box.append(el('summary', 'oer-fhead', title));
+        const ul = el('ul', 'oer-flist');
+        items.forEach(([value, label]) => {
+            const li = el('li'), lab = el('label', 'oer-fopt'), input = el('input');
+            input.type = 'checkbox';
+            input.value = value;
+            input.checked = list.includes(value);
+            input.addEventListener('change', () => {
+                const i = list.indexOf(value);
+                if (input.checked && i < 0) list.push(value);
+                if (!input.checked && i >= 0) list.splice(i, 1);
+                onChange();
             });
-            return getJson('https://commons.wikimedia.org/w/api.php?' + p).then((d) => ((d.query && d.query.pages) || [])
-                .sort((a, b) => a.index - b.index).map((x) => {
-                    const i = (x.imageinfo || [])[0] || {}, m = i.extmetadata || {}, v = (k) => plain(m[k] && m[k].value);
-                    return {
-                        kind, title: v('ObjectName') || x.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''), by: v('Artist').slice(0, 80),
-                        year: (v('DateTimeOriginal').match(/\d{4}/) || [''])[0], url: safe(i.descriptionurl), thumb: safe(i.thumburl),
-                        about: short(v('ImageDescription'), 200), source: 'Wikimedia Commons', licence: v('LicenseShortName'), licenceUrl: ''
-                    };
-                }).filter((x) => x.licence && x.url));
-        };
-    }
-    function zenodo(kind) {
-        const types = kind === 'book' ? ['publication-book'] : ['lesson', 'presentation'];
-        return (words, page, size) => {
-            const w = wordsOf(words);
-            if (!w.length) return Promise.resolve([]);
-            const p = new URLSearchParams({ q: w.join(' AND '), page, size, access_status: 'open' });
-            types.forEach((t) => p.append('resource_type', t));
-            return getJson('https://zenodo.org/api/records?' + p).then((d) => ((d.hits && d.hits.hits) || []).map((r) => {
-                const m = r.metadata || {}, lic = licenceFromCode(m.license && m.license.id);
-                return {
-                    kind, title: m.title, by: (m.creators || []).slice(0, 3).map((c) => c.name).join('; '), year: String(m.publication_date || '').slice(0, 4),
-                    about: short(m.description, 260), url: safe(r.links && r.links.self_html), source: 'Zenodo' + (m.resource_type && m.resource_type.title ? ' · ' + m.resource_type.title : ''),
-                    licence: lic, licenceUrl: ''
-                };
-            }).filter((x) => x.licence && x.url));
-        };
-    }
-
-    const KINDS = {
-        book: { name: 'Books', more: 'See more books', sources: [archive('book'), openLibrary, zenodo('book')] },
-        article: { name: 'Journal articles', more: 'See more articles', sources: [doaj] },
-        video: { name: 'Videos', more: 'See more videos', sources: [archive('video'), commons('video')] },
-        image: { name: 'Images', more: 'See more images', sources: [commons('image')] },
-        course: { name: 'Courses & lessons', more: 'See more courses & lessons', sources: [zenodo('course')] }
-    };
-    const ORDER = ['book', 'article', 'video', 'image', 'course'];
-    /* The filter names in the admin portal can be written freely; these words decide the kind. */
-    function kindOf(filter) {
-        const f = String(filter || '').toLowerCase();
-        return /google/.test(f) ? 'google' : /website|directory|library list/.test(f) ? 'directory' : /book/.test(f) ? 'book' : /article|journal/.test(f) ? 'article' : /video/.test(f) ? 'video'
-            : /image|photo|picture/.test(f) ? 'image' : /course|lesson|lecture/.test(f) ? 'course' : '';
-    }
-
-    /* Other OER websites, opened with the same words. The Indian websites open on their home page. */
-    function otherSites(words) {
-        const q = encodeURIComponent(words);
-        return {
-            search: [
-                ['OER Commons', 'https://oercommons.org/search?f.search=' + q],
-                ['OASIS', 'https://oasis.geneseo.edu/basic_search.php?search=' + q],
-                ['MERLOT', 'https://www.merlot.org/merlot/materials.htm?keywords=' + q],
-                ['MIT OpenCourseWare', 'https://ocw.mit.edu/search/?q=' + q],
-                ['Project Gutenberg', 'https://www.gutenberg.org/ebooks/search/?query=' + q],
-                ['Openverse', 'https://openverse.org/search/?q=' + q],
-                ['Wikimedia Commons', 'https://commons.wikimedia.org/w/index.php?search=' + q + '&ns6=1'],
-                ['DOAJ', 'https://doaj.org/search/articles?ref=quick-search&kw=' + q],
-                ['Internet Archive', 'https://archive.org/search?query=' + q]
-            ],
-            india: [
-                ['SWAYAM', 'https://swayam.gov.in/'],
-                ['NPTEL', 'https://nptel.ac.in/'],
-                ['National Digital Library of India', 'https://ndl.iitkgp.ac.in/'],
-                ['e-PG Pathshala', 'https://epgp.inflibnet.ac.in/']
-            ]
-        };
-    }
-
-    /* Puts the lists of several collections together: first of each, then second of each, and so on. */
-    function mix(lists) {
-        const out = [], seen = new Set(), most = Math.max(0, ...lists.map((l) => l.length));
-        for (let i = 0; i < most; i++) lists.forEach((l) => {
-            const x = l[i];
-            if (!x || !x.title || !x.url) return;
-            const key = String(x.title).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60);
-            if (seen.has(key)) return;
-            seen.add(key);
-            out.push(x);
+            lab.append(input, el('span', 'oer-fname', label));
+            if (counts) lab.append(el('span', 'oer-count', String(counts[value] || 0)));
+            li.append(lab);
+            ul.append(li);
         });
-        return out;
-    }
-    function fetchKind(kind, words, page, size) {
-        return Promise.allSettled(KINDS[kind].sources.map((s) => s(words, page, size)))
-            .then((all) => ({ items: mix(all.map((r) => (r.status === 'fulfilled' ? r.value : []))), failed: all.every((r) => r.status === 'rejected') }));
-    }
-
-    /* ---------- Showing the results: a full page with the kinds on the left ---------- */
-    function link(text, url, className) {
-        const a = el('a', className, text);
-        a.href = url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        return a;
-    }
-    const single = { book: 'Book', article: 'Journal article', video: 'Video', image: 'Image', course: 'Course / lesson' };
-    function item(x) {
-        const li = el('li', 'oer-item' + (x.kind === 'image' ? ' oer-pic' : ''));
-        if (x.thumb) {
-            const img = el('img', 'oer-thumb');
-            img.src = x.thumb;
-            img.alt = '';
-            img.loading = 'lazy';
-            img.referrerPolicy = 'no-referrer';
-            img.addEventListener('error', () => img.remove());
-            li.append(img);
-        }
-        const body = el('div', 'oer-body');
-        const tags = el('div', 'oer-tags');
-        tags.append(el('span', 'oer-kind', single[x.kind]), x.licenceUrl ? link(x.licence, x.licenceUrl, 'oer-lic') : el('span', 'oer-lic', x.licence));
-        body.append(tags, link(x.title, x.url, 'oer-title'));
-        const line = [x.by, x.year].filter(Boolean).join(' · ');
-        if (line) body.append(el('div', 'oer-by', line));
-        if (x.about && x.kind !== 'image') body.append(el('p', 'oer-about', x.about));
-        const foot = el('div', 'oer-foot');
-        foot.append(el('span', 'oer-src', 'Source: ' + x.source), link('Open ↗', x.url, 'oer-open'));
-        body.append(foot);
-        li.append(body);
-        return li;
-    }
-    function siteLinks(words, onlyCourses) {
-        const s = otherSites(words), box = el('div', 'oer-sites');
-        const row = (title, links) => {
-            const p = el('div', 'oer-sites-row');
-            p.append(el('strong', '', title));
-            const chips = el('div', 'oer-chips');
-            links.forEach(([name, url]) => chips.append(link(name, url, 'oer-chip')));
-            p.append(chips);
-            return p;
-        };
-        if (onlyCourses) {
-            box.append(row('Find more courses on', s.search.filter(([n]) => /OER|OASIS|MERLOT|MIT/.test(n)).concat(s.india.slice(0, 2))));
-            return box;
-        }
-        box.append(el('h3', '', 'Search on other OER websites'), row('Opens the search', s.search), row('Indian platforms (home page)', s.india));
+        box.append(ul);
         return box;
     }
-    function waiting(text) { const p = el('p', 'oer-wait', text); p.setAttribute('role', 'status'); return p; }
 
-    /* ---------- OER websites (Library list): the checked list from the Library's OER directory (oer-directory.json) ---------- */
-    let directory = null;
-    const CATS = ['E-books and textbooks', 'Journals and research papers', 'Theses', 'Full courses', 'Video lectures', 'Audio and podcasts',
-        'Virtual labs and simulations', 'Images, maps and culture', 'Data, statistics and reports', 'Competitive exams', 'School and children', 'General reading'];
-    const catOf = (x) => CATS[(x.k || 1) - 1];
-    function loadDirectory() {
-        if (!directory) directory = fetch('oer-directory.json?v=2', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-            .then((list) => list.map((x) => Object.assign(x, { key: [x.n, x.s, x.g, catOf(x), x.w, x.i, x.c].filter(Boolean).join(' ').toLowerCase() })))
-            .catch((e) => { directory = null; throw e; });
-        return directory;
-    }
-    const STOP = /^(a|an|and|the|of|in|on|for|to|by|with|from|at|as|or|is|free|open|online)$/;
-    /* Scores a website: words in its name count most, then subject and group, then the description. */
-    function rateSite(x, words) {
-        const name = x.n.toLowerCase(), subj = ((x.s || '') + ' ' + x.g + ' ' + catOf(x)).toLowerCase(), what = (x.w || '').toLowerCase();
-        let score = 0, hit = 0;
-        words.forEach((w) => {
-            const stem = w.length > 3 ? w.replace(/s$/, '') : w;
-            const re = new RegExp('(^|[^a-z0-9])' + stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-            const inName = re.test(name), inSubj = re.test(subj), inWhat = re.test(what) || x.key.includes(stem);
-            if (inName) score += 10;
-            if (inSubj) score += 8;
-            if (inWhat) score += 3;
-            if (inName || inSubj || inWhat) hit++;
+    function yearGroup(f, onChange) {
+        const box = el('details', 'oer-fgroup');
+        box.open = true;
+        box.append(el('summary', 'oer-fhead', 'Year (how recent)'));
+        const row = el('div', 'oer-years');
+        const make = (label, key) => {
+            const lab = el('label', 'oer-year'), input = el('input');
+            input.type = 'number';
+            input.min = '1950';
+            input.max = String(THIS_YEAR);
+            input.placeholder = key === 'from' ? '1950' : String(THIS_YEAR);
+            input.value = f[key] || '';
+            input.addEventListener('change', () => {
+                const v = parseInt(input.value, 10);
+                f[key] = v >= 1900 && v <= THIS_YEAR + 1 ? v : 0;
+                if (f.from && f.to && f.from > f.to) [f.from, f.to] = [f.to, f.from];
+                onChange();
+            });
+            lab.append(el('span', '', label), input);
+            return lab;
+        };
+        row.append(make('From', 'from'), make('To', 'to'));
+        const quick = el('div', 'oer-quick');
+        [['Last 2 years', 2], ['Last 5 years', 5], ['Last 10 years', 10], ['Any year', 0]].forEach(([label, n]) => {
+            const b = el('button', 'oer-cat', label);
+            b.type = 'button';
+            b.setAttribute('aria-pressed', String(n ? f.to === THIS_YEAR && f.from === THIS_YEAR - n + 1 : !f.from && !f.to));
+            b.addEventListener('click', () => { f.from = n ? THIS_YEAR - n + 1 : 0; f.to = n ? THIS_YEAR : 0; onChange(); });
+            quick.append(b);
         });
-        if (!hit) return 0;
-        if (hit === words.length) score += 20;
-        if (name === words.join(' ')) score += 30;
-        return score;
+        const newest = el('label', 'oer-fopt'), ni = el('input');
+        ni.type = 'checkbox';
+        ni.checked = f.newest;
+        ni.addEventListener('change', () => { f.newest = ni.checked; onChange(); });
+        newest.append(ni, el('span', 'oer-fname', 'Newest first'));
+        box.append(row, quick, newest, el('p', 'oer-fhelp', 'Year works on NDLI exam papers, eGyanKosh, Shodhganga and Shodhgangotri.'));
+        return box;
     }
-    /* Websites where the same words can be searched directly. */
-    const SEARCH_HERE = {
-        'oercommons.org': 'https://oercommons.org/search?f.search=', 'oasis.geneseo.edu': 'https://oasis.geneseo.edu/basic_search.php?search=',
-        'www.merlot.org': 'https://www.merlot.org/merlot/materials.htm?keywords=', 'ocw.mit.edu': 'https://ocw.mit.edu/search/?q=',
-        'www.gutenberg.org': 'https://www.gutenberg.org/ebooks/search/?query=', 'openverse.org': 'https://openverse.org/search/?q=',
-        'commons.wikimedia.org': 'https://commons.wikimedia.org/w/index.php?ns6=1&search=', 'archive.org': 'https://archive.org/search?query=',
-        'doaj.org': 'https://doaj.org/search/articles?ref=quick-search&kw=', 'core.ac.uk': 'https://core.ac.uk/search?q=',
-        'www.base-search.net': 'https://www.base-search.net/Search/Results?lookfor=', 'europepmc.org': 'https://europepmc.org/search?query=',
-        'arxiv.org': 'https://arxiv.org/search/?searchtype=all&query=', 'oatd.org': 'https://oatd.org/oatd/search?q=',
-        'zenodo.org': 'https://zenodo.org/search?q=', 'en.wikibooks.org': 'https://en.wikibooks.org/w/index.php?search=',
-        'dp.la': 'https://dp.la/search?q=', 'www.europeana.eu': 'https://www.europeana.eu/en/search?query=',
-        'ideas.repec.org': 'https://ideas.repec.org/cgi-bin/htsearch?q=', 'directory.doabooks.org': 'https://directory.doabooks.org/discover?query=',
-        'library.oapen.org': 'https://library.oapen.org/discover?query=', 'shodhganga.inflibnet.ac.in': 'https://shodhganga.inflibnet.ac.in/simple-search?query='
-    };
-    const hostOf = (u) => { try { return new URL(u).hostname; } catch (e) { return ''; } };
-    function siteItem(x, words) {
-        const li = el('li', 'oer-item oer-site');
-        const body = el('div', 'oer-body'), tags = el('div', 'oer-tags');
-        tags.append(el('span', 'oer-kind', catOf(x)));
-        if (/^(Open access journal|Government exams)/.test(x.g)) tags.append(el('span', 'oer-kind oer-kind-2', x.g));
-        if (x.l) tags.append(el('span', 'oer-lic', x.l));
-        if (x.c) tags.append(el('span', 'oer-src', x.c));
-        body.append(tags, link(x.n, x.u, 'oer-title'));
-        const line = [x.s, x.i ? 'ISSN ' + x.i : ''].filter(Boolean).join(' · ');
-        if (line) body.append(el('div', 'oer-by', line));
-        if (x.w) body.append(el('p', 'oer-about', x.w));
+
+    function langGroup(f, onChange) {
+        const box = el('details', 'oer-fgroup');
+        box.open = false;
+        box.append(el('summary', 'oer-fhead', 'Language'));
+        const sel = el('select', 'oer-lang');
+        sel.setAttribute('aria-label', 'Language');
+        LANGS.forEach(([v, label]) => { const o = el('option', '', label); o.value = v; o.selected = f.lang === v; sel.append(o); });
+        sel.addEventListener('change', () => { f.lang = sel.value; onChange(); });
+        box.append(sel, el('p', 'oer-fhelp', 'Language works on NDLI, e-PG Pathshala and CEC searches.'));
+        return box;
+    }
+
+    function chipsFor(card, f) {
+        const sent = [], not = [];
+        const lv = f.levels.filter((l) => ['ug', 'pg'].includes(l)).map((l) => l.toUpperCase());
+        if (lv.length) (card.uses.includes('level') ? sent : not).push('Level: ' + lv.join(', '));
+        if (f.from || f.to) (card.uses.includes('year') ? sent : not).push('Year: ' + (f.from || '…') + '–' + (f.to || THIS_YEAR));
+        if (f.lang) (card.uses.includes('language') ? sent : not).push('Language: ' + LANGS.find((l) => l[0] === f.lang)[1]);
+        if (f.newest && card.uses.includes('newest')) sent.push('Newest first');
+        return { sent, not };
+    }
+
+    function cardItem(card, words, f) {
+        const s = SOURCE[card.src], url = card.url(words, f);
+        const li = el('li', 'oer-item oer-card');
+        const badge = el('span', 'oer-badge oer-b-' + card.src, s.name);
+        const body = el('div', 'oer-body');
+        const tags = el('div', 'oer-tags');
+        card.kinds.slice(0, 3).forEach((k) => tags.append(el('span', 'oer-kind', KINDS.find((x) => x[0] === k)[1])));
+        const title = el('a', 'oer-title', card.browse ? card.title : card.title + ' for “' + words + '”');
+        title.href = url;
+        title.target = '_blank';
+        title.rel = 'noopener';
+        body.append(tags, title, el('p', 'oer-about', card.what));
+        const { sent, not } = chipsFor(card, f);
+        if (sent.length || not.length) {
+            const row = el('div', 'oer-sent');
+            sent.forEach((t) => row.append(el('span', 'oer-lic', '✓ ' + t)));
+            not.forEach((t) => row.append(el('span', 'oer-kind-2', t + ' – set it on the site')));
+            body.append(row);
+        }
         const foot = el('div', 'oer-foot');
-        foot.append(el('span', 'oer-src', hostOf(x.u).replace(/^www\./, '')));
-        const btns = el('span', 'oer-btns'), sh = SEARCH_HERE[hostOf(x.u)];
-        if (sh && words && !x.i) btns.append(link('Search “' + words + '” here ↗', sh + encodeURIComponent(words), 'oer-open oer-here'));
-        btns.append(link('Open website ↗', x.u, 'oer-open'));
+        foot.append(el('span', 'oer-src', 'Source: ' + (s.full ? s.full + ' (' + s.name + ')' : s.name) + (card.via ? ' · searched via ' + card.via : '') + ' · ' + s.by));
+        const btns = el('div', 'oer-btns'), open = el('a', 'oer-open oer-here', card.browse ? 'Open ' + s.name + ' ↗' : 'See results ↗');
+        open.href = url;
+        open.target = '_blank';
+        open.rel = 'noopener';
+        btns.append(open);
         foot.append(btns);
         body.append(foot);
-        li.append(body);
+        li.append(badge, body);
         return li;
     }
-    function findSites(list, text) {
-        const words = String(text).toLowerCase().split(/[^\p{L}\p{N}-]+/u).filter((w) => w.length > 1 && !STOP.test(w));
-        if (!words.length) return [];
-        return list.map((x) => ({ x, r: rateSite(x, words) })).filter((o) => o.r > 0).sort((a, b) => b.r - a.r).map((o) => o.x);
+
+    function contributors() {
+        const box = el('section', 'oer-sites oer-contrib');
+        box.append(el('h3', '', 'Sources of this information (contributors)'));
+        box.append(el('p', 'oer-fhelp', 'The OER section searches only these Government of India, UGC and INFLIBNET sources. All materials stay on their own websites and belong to their contributors.'));
+        const ul = el('ul', 'oer-clist');
+        SOURCES.forEach((s) => {
+            const li = el('li'), a = el('a', 'oer-chip', s.full ? s.name + ' – ' + s.full : s.name);
+            a.href = s.home;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            li.append(a, el('span', 'oer-cby', ' · ' + s.by), el('p', 'oer-cabout', s.about));
+            ul.append(li);
+        });
+        box.append(ul);
+        return box;
     }
 
-    /* ---------- Google Programmable Search Engine (free version, shown by Google's own script) ---------- */
-    const googleOk = (id) => /^[a-z0-9:_-]{6,60}$/i.test(String(id || ''));
-    let googleReady = null, googleBox = null, googleWords = '';
-    function loadGoogle(id) {
-        if (googleReady) return googleReady;
-        googleReady = new Promise((done, fail) => {
-            window.__gcse = { parsetags: 'explicit', initializationCallback: () => done() };
-            const sc = document.createElement('script');
-            sc.async = true;
-            sc.src = 'https://cse.google.com/cse.js?cx=' + encodeURIComponent(id);
-            sc.onerror = () => { googleReady = null; fail(new Error('Google search did not load')); };
-            document.head.append(sc);
-            setTimeout(() => fail(new Error('Google search took too long')), 15000);
+    function draw() {
+        const { words, f, box } = state;
+        const counts = {};
+        const levelCounts = {}, kindCounts = {};
+        const base = { ...f, sources: [] };
+        CARDS.forEach((c) => {
+            if (shown(c, { ...f, sources: [] })) counts[c.src] = (counts[c.src] || 0) + 1;
+            if (shown(c, { ...base, levels: [] }) && (!f.sources.length || f.sources.includes(c.src))) c.levels.forEach((l) => { levelCounts[l] = (levelCounts[l] || 0) + 1; });
+            if (shown(c, { ...base, kinds: [] }) && (!f.sources.length || f.sources.includes(c.src))) c.kinds.forEach((k) => { kindCounts[k] = (kindCounts[k] || 0) + 1; });
         });
-        return googleReady;
-    }
-    function googlePanel(state) {
-        if (!googleBox) {
-            googleBox = el('div', 'oer-google');
-            const spot = el('div');
-            spot.id = 'oerGoogleResults';
-            googleBox.append(waiting('Loading Google results…'), spot);
-        }
-        const show = () => {
-            const cse = window.google && google.search && google.search.cse && google.search.cse.element;
-            if (!cse) throw new Error('Google search did not load');
-            if (!cse.getElement('oer')) cse.render({ div: 'oerGoogleResults', tag: 'searchresults-only', gname: 'oer', attributes: { linkTarget: '_blank', enableHistory: false, autoSearchOnLoad: false } });
-            if (googleWords !== state.words) { googleWords = state.words; cse.getElement('oer').execute(state.words); }
-            const w = googleBox.querySelector('.oer-wait');
-            if (w) w.remove();
-        };
-        loadGoogle(state.googleId).then(show).catch(() => {
-            const w = googleBox.querySelector('.oer-wait');
-            if (w) w.textContent = 'Google search could not load just now. The other kinds on the left still work.';
-        });
-        return googleBox;
-    }
+        const cards = CARDS.filter((c) => shown(c, f));
 
-    let now = null;
-    /* words: what was typed. want: the kind asked for (from the filter or the address).
-       box: where the page goes. onPick(name): called when a kind on the left is chosen. */
-    function run(words, want, box, onPick, googleId) {
-        const google = googleOk(googleId);
-        const state = { words, want: kindOf(want) || 'directory', chosen: '', kinds: {}, box, onPick, googleId, google };
-        if (state.want === 'google' && !google) state.want = 'directory';
-        now = state;
-        const nav = el('nav', 'oer-nav'), navList = el('ul', 'oer-nav-list'), status = waiting('Searching free and open collections…');
-        nav.setAttribute('aria-label', 'Kinds of material found');
-        nav.append(el('h2', 'oer-nav-head', 'Found for “' + words + '”'), navList, status);
-        const main = el('div', 'oer-main');
-        main.append(waiting('Searching…'));
         const layout = el('div', 'oer-layout');
+        const nav = el('aside', 'oer-nav oer-filters');
+        nav.setAttribute('aria-label', 'Filters');
+        const head = el('div', 'oer-fbar');
+        head.append(el('p', 'oer-nav-head', 'Filters'));
+        const clear = el('button', 'oer-clear', 'Clear all');
+        clear.type = 'button';
+        clear.addEventListener('click', () => { state.f = preset(''); draw(); });
+        head.append(clear);
+        const toggle = el('button', 'oer-ftoggle', 'Filters ▾');
+        toggle.type = 'button';
+        toggle.setAttribute('aria-expanded', 'false');
+        const groups = el('div', 'oer-fgroups');
+        toggle.addEventListener('click', () => { const on = nav.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(on)); });
+        groups.append(
+            checkGroup('Source', SOURCES.map((s) => [s.id, s.name]), f.sources, counts, draw),
+            checkGroup('Level / purpose', LEVELS, f.levels, levelCounts, draw),
+            checkGroup('Material type', KINDS, f.kinds, kindCounts, draw),
+            yearGroup(f, draw),
+            langGroup(f, draw)
+        );
+        nav.append(toggle, head, groups);
+        if (box.querySelector('.oer-filters.open')) nav.classList.add('open');
+
+        const main = el('div', 'oer-main oer-fade');
+        const mh = el('div', 'oer-main-head');
+        mh.append(el('h2', 'oer-head', 'Results for “' + words + '”'),
+            el('p', 'oer-sub', cards.length + (cards.length === 1 ? ' source search matches' : ' source searches match') + ' your filters. Each one opens that source’s own results in a new tab.'));
+        main.append(mh);
+        if (!cards.length) main.append(el('p', 'oer-none oer-empty', 'No source matches these filters. Remove a filter or press “Clear all”.'));
+        else {
+            const ul = el('ul', 'oer-list');
+            cards.forEach((c) => ul.append(cardItem(c, words, f)));
+            main.append(ul);
+        }
+        main.append(contributors());
         layout.append(nav, main);
-        box.replaceChildren(layout, siteLinks(words));
-        Object.assign(state, { nav, navList, status, main });
-        {
-            const b = el('button', 'oer-nav-btn oer-nav-dir');
-            b.type = 'button';
-            b.dataset.kind = 'directory';
-            b.hidden = true;
-            b.append(el('span', '', 'OER websites (Library list)'));
-            b.addEventListener('click', () => { show(state, 'directory'); state.onPick('OER Websites'); });
-            const li = el('li');
-            li.append(b);
-            navList.append(li);
-            state.kinds.directory = { done: false, items: [], button: b, failed: false };
-            loadDirectory().then((list) => {
-                if (now !== state) return;
-                const found = findSites(list, words);
-                Object.assign(state.kinds.directory, { done: true, items: found, all: list });
-                b.hidden = false;
-                b.append(el('span', 'oer-count', String(found.length)));
-                decide(state);
-            }).catch(() => { if (now !== state) return; Object.assign(state.kinds.directory, { done: true, failed: true }); decide(state); });
-        }
-        if (google) {
-            const b = el('button', 'oer-nav-btn oer-nav-google');
-            b.type = 'button';
-            b.dataset.kind = 'google';
-            b.append(el('span', '', 'OER websites (Google)'));
-            b.addEventListener('click', () => { show(state, 'google'); state.onPick('OER websites'); });
-            const li = el('li');
-            li.append(b);
-            navList.append(li);
-            state.kinds.google = { done: true, items: [], button: b, failed: false };
-            if (state.want === 'google') show(state, 'google');
-        }
-        ORDER.forEach((k) => {
-            const b = el('button', 'oer-nav-btn');
-            b.type = 'button';
-            b.dataset.kind = k;
-            b.hidden = true;
-            b.append(el('span', '', KINDS[k].name));
-            b.addEventListener('click', () => { show(state, k); state.onPick(KINDS[k].name); });
-            const li = el('li');
-            li.append(b);
-            navList.append(li);
-            state.kinds[k] = { done: false, items: [], page: 1, failed: false, button: b };
-            fetchKind(k, words, 1, k === 'image' ? 12 : 10).then((r) => {
-                if (now !== state) return;
-                Object.assign(state.kinds[k], { done: true, items: r.items, failed: r.failed, page: 2 });
-                b.hidden = !r.items.length;
-                b.append(el('span', 'oer-count', r.items.length + (r.items.length >= 10 ? '+' : '')));
-                decide(state);
-            });
-        });
-    }
-    /* Shows the kind asked for if it was found; otherwise the first kind found, in the order of the list. */
-    function decide(state) {
-        const ks = state.kinds, all = ORDER.concat('directory').every((k) => ks[k].done);
-        if (all) state.status.remove();
-        if (state.chosen) return;
-        const w = ks[state.want];
-        if (!w) return;
-        if (w.done && w.items.length) return show(state, state.want);
-        if (!w.done) return;
-        for (const k of ['directory'].concat(ORDER)) {
-            if (!ks[k].done) return;
-            if (ks[k].items.length) return show(state, k);
-        }
-        if (all) {
-            const none = el('p', 'oer-none oer-empty', ORDER.every((k) => ks[k].failed)
-                ? 'The open collections did not answer. Please try again in a minute.'
-                : 'No free materials found for “' + state.words + '”. Try fewer or different words, or use the websites below.');
-            state.main.replaceChildren(none);
-        }
-    }
-    function show(state, k) {
-        const s = state.kinds[k];
-        if (!s || (k !== 'google' && !s.items.length)) return;
-        state.chosen = k;
-        Object.values(state.kinds).forEach((x) => { x.button.classList.toggle('on', x === s); x.button.setAttribute('aria-current', x === s ? 'true' : 'false'); });
-        if (k === 'directory') {
-            const head = el('div', 'oer-main-head');
-            head.append(el('h2', 'oer-head', 'OER websites (Library list)'), el('p', 'oer-sub', 'Checked open educational websites and open access journals chosen by the Library. “Search here” runs your words on that website.'));
-            /* Category buttons: only categories that have matches, in the Library's order. */
-            const chips = el('div', 'oer-cats');
-            chips.setAttribute('role', 'group');
-            chips.setAttribute('aria-label', 'Filter by category');
-            const count = {};
-            s.items.forEach((x) => { count[x.k || 1] = (count[x.k || 1] || 0) + 1; });
-            const ul = el('ul', 'oer-list'), more = el('button', 'oer-more', 'Show more');
-            more.type = 'button';
-            let list = s.items, shown = 0;
-            const add = () => { ul.append(...list.slice(shown, shown + 25).map((x) => siteItem(x, state.words))); shown += 25; more.hidden = shown >= list.length; };
-            const pick = (k, btn) => {
-                list = k ? s.items.filter((x) => (x.k || 1) === k) : s.items;
-                shown = 0;
-                ul.replaceChildren();
-                add();
-                chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-            };
-            const chip = (label, n, k) => {
-                const b = el('button', 'oer-cat');
-                b.type = 'button';
-                b.append(label + ' ', el('span', 'oer-cat-n', String(n)));
-                b.addEventListener('click', () => pick(k, b));
-                chips.append(b);
-                return b;
-            };
-            const allBtn = chip('All', s.items.length, 0);
-            CATS.forEach((c, i) => { if (count[i + 1]) chip(c, count[i + 1], i + 1); });
-            more.addEventListener('click', add);
-            state.main.replaceChildren(head, chips, ul, more);
-            pick(0, allBtn);
-            return;
-        }
-        if (k === 'google') {
-            const head = el('div', 'oer-main-head');
-            head.append(el('h2', 'oer-head', 'OER websites (Google)'), el('p', 'oer-sub', 'Google results from open educational websites chosen by the Library. Check the licence on each website before you reuse a material.'));
-            state.main.replaceChildren(head, googlePanel(state));
-            return;
-        }
-        const head = el('div', 'oer-main-head');
-        head.append(el('h2', 'oer-head', KINDS[k].name), el('p', 'oer-sub', 'Free to read or watch. Open an item to see it on its own website.'));
-        const ul = el('ul', 'oer-list' + (k === 'image' ? ' oer-grid' : ''));
-        ul.append(...s.items.map(item));
-        const more = el('button', 'oer-more', 'Load more');
-        more.type = 'button';
-        more.addEventListener('click', () => {
-            more.disabled = true;
-            more.textContent = 'Loading…';
-            fetchKind(k, state.words, s.page, k === 'image' ? 12 : 10).then((r) => {
-                if (now !== state) return;
-                const have = new Set(s.items.map((x) => x.url)), fresh = r.items.filter((x) => !have.has(x.url));
-                s.items.push(...fresh);
-                s.page++;
-                if (state.chosen === k) ul.append(...fresh.map(item));
-                more.disabled = false;
-                more.textContent = 'Load more';
-                if (!fresh.length) { more.replaceWith(el('p', 'oer-none', 'That is all we found here.')); }
-            });
-        });
-        state.main.replaceChildren(head, ul, more);
-        if (k === 'course') state.main.append(siteLinks(state.words, true));
-        state.main.classList.remove('oer-fade');
-        void state.main.offsetWidth;
-        state.main.classList.add('oer-fade');
-    }
-    /* Back and forward in the browser: show another kind without searching again. */
-    function select(want) {
-        if (!now) return;
-        const k = kindOf(want);
-        if (k && now.kinds[k] && (k === 'google' || now.kinds[k].items.length)) show(now, k);
+        box.replaceChildren(layout);
     }
 
-    window.OerSearch = { run, select, kindOf, sources: KINDS, words: () => (now ? now.words : '') };
+    function run(words, type, box) {
+        state = { words: String(words || '').trim(), f: preset(type), box, type };
+        draw();
+    }
+    function select(type) {
+        if (!state) return;
+        state.f = preset(type);
+        state.type = type;
+        draw();
+    }
+
+    window.OerSearch = { run, select, words: () => (state ? state.words : null), sources: SOURCES };
 })();

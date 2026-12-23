@@ -62,6 +62,12 @@
             oer.websitesAdded = true;
             if (!/website/i.test(oer.options)) oer.options = 'OER Websites, ' + oer.options;
         }
+        /* OER now searches only Government of India and INFLIBNET sources. The filters are set once. */
+        if (oer && !oer.govSources) {
+            oer.govSources = true;
+            oer.placeholder = 'Search courses, e-content, exam papers and theses...';
+            oer.options = 'All sources, UG and PG courses, Competitive and entrance exams, Theses and research';
+        }
         /* The main photo became a list of photos. */
         if (!Array.isArray(c.hero.images)) c.hero = { images: [{ name: 'University of Madras Campus Building', image: c.hero.image, link: '' }] };
         if (Array.isArray(c.pages)) return addMorePages(c);
