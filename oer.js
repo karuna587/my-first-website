@@ -141,7 +141,7 @@
     /* The filter names in the admin portal can be written freely; these words decide the kind. */
     function kindOf(filter) {
         const f = String(filter || '').toLowerCase();
-        return /google|website|web\b/.test(f) ? 'google' : /book/.test(f) ? 'book' : /article|journal/.test(f) ? 'article' : /video/.test(f) ? 'video'
+        return /google/.test(f) ? 'google' : /website|directory|library list/.test(f) ? 'directory' : /book/.test(f) ? 'book' : /article|journal/.test(f) ? 'article' : /video/.test(f) ? 'video'
             : /image|photo|picture/.test(f) ? 'image' : /course|lesson|lecture/.test(f) ? 'course' : '';
     }
 
@@ -239,6 +239,74 @@
     }
     function waiting(text) { const p = el('p', 'oer-wait', text); p.setAttribute('role', 'status'); return p; }
 
+    /* ---------- OER websites (Library list): the checked list from the Library's OER directory (oer-directory.json) ---------- */
+    let directory = null;
+    function loadDirectory() {
+        if (!directory) directory = fetch('oer-directory.json?v=1', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then((list) => list.map((x) => Object.assign(x, { key: [x.n, x.s, x.g, x.w, x.i, x.c].filter(Boolean).join(' ').toLowerCase() })))
+            .catch((e) => { directory = null; throw e; });
+        return directory;
+    }
+    const STOP = /^(a|an|and|the|of|in|on|for|to|by|with|from|at|as|or|is|free|open|online)$/;
+    /* Scores a website: words in its name count most, then subject and group, then the description. */
+    function rateSite(x, words) {
+        const name = x.n.toLowerCase(), subj = ((x.s || '') + ' ' + x.g).toLowerCase(), what = (x.w || '').toLowerCase();
+        let score = 0, hit = 0;
+        words.forEach((w) => {
+            const stem = w.length > 3 ? w.replace(/s$/, '') : w;
+            const re = new RegExp('(^|[^a-z0-9])' + stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            const inName = re.test(name), inSubj = re.test(subj), inWhat = re.test(what) || x.key.includes(stem);
+            if (inName) score += 10;
+            if (inSubj) score += 8;
+            if (inWhat) score += 3;
+            if (inName || inSubj || inWhat) hit++;
+        });
+        if (!hit) return 0;
+        if (hit === words.length) score += 20;
+        if (name === words.join(' ')) score += 30;
+        return score;
+    }
+    /* Websites where the same words can be searched directly. */
+    const SEARCH_HERE = {
+        'oercommons.org': 'https://oercommons.org/search?f.search=', 'oasis.geneseo.edu': 'https://oasis.geneseo.edu/basic_search.php?search=',
+        'www.merlot.org': 'https://www.merlot.org/merlot/materials.htm?keywords=', 'ocw.mit.edu': 'https://ocw.mit.edu/search/?q=',
+        'www.gutenberg.org': 'https://www.gutenberg.org/ebooks/search/?query=', 'openverse.org': 'https://openverse.org/search/?q=',
+        'commons.wikimedia.org': 'https://commons.wikimedia.org/w/index.php?ns6=1&search=', 'archive.org': 'https://archive.org/search?query=',
+        'doaj.org': 'https://doaj.org/search/articles?ref=quick-search&kw=', 'core.ac.uk': 'https://core.ac.uk/search?q=',
+        'www.base-search.net': 'https://www.base-search.net/Search/Results?lookfor=', 'europepmc.org': 'https://europepmc.org/search?query=',
+        'arxiv.org': 'https://arxiv.org/search/?searchtype=all&query=', 'oatd.org': 'https://oatd.org/oatd/search?q=',
+        'zenodo.org': 'https://zenodo.org/search?q=', 'en.wikibooks.org': 'https://en.wikibooks.org/w/index.php?search=',
+        'dp.la': 'https://dp.la/search?q=', 'www.europeana.eu': 'https://www.europeana.eu/en/search?query=',
+        'ideas.repec.org': 'https://ideas.repec.org/cgi-bin/htsearch?q=', 'directory.doabooks.org': 'https://directory.doabooks.org/discover?query=',
+        'library.oapen.org': 'https://library.oapen.org/discover?query=', 'shodhganga.inflibnet.ac.in': 'https://shodhganga.inflibnet.ac.in/simple-search?query='
+    };
+    const hostOf = (u) => { try { return new URL(u).hostname; } catch (e) { return ''; } };
+    function siteItem(x, words) {
+        const li = el('li', 'oer-item oer-site');
+        const body = el('div', 'oer-body'), tags = el('div', 'oer-tags');
+        tags.append(el('span', 'oer-kind', x.g));
+        if (x.l) tags.append(el('span', 'oer-lic', x.l));
+        if (x.c) tags.append(el('span', 'oer-src', x.c));
+        body.append(tags, link(x.n, x.u, 'oer-title'));
+        const line = [x.s, x.i ? 'ISSN ' + x.i : ''].filter(Boolean).join(' · ');
+        if (line) body.append(el('div', 'oer-by', line));
+        if (x.w) body.append(el('p', 'oer-about', x.w));
+        const foot = el('div', 'oer-foot');
+        foot.append(el('span', 'oer-src', hostOf(x.u).replace(/^www\./, '')));
+        const btns = el('span', 'oer-btns'), sh = SEARCH_HERE[hostOf(x.u)];
+        if (sh && words && !x.i) btns.append(link('Search “' + words + '” here ↗', sh + encodeURIComponent(words), 'oer-open oer-here'));
+        btns.append(link('Open website ↗', x.u, 'oer-open'));
+        foot.append(btns);
+        body.append(foot);
+        li.append(body);
+        return li;
+    }
+    function findSites(list, text) {
+        const words = String(text).toLowerCase().split(/[^\p{L}\p{N}-]+/u).filter((w) => w.length > 1 && !STOP.test(w));
+        if (!words.length) return [];
+        return list.map((x) => ({ x, r: rateSite(x, words) })).filter((o) => o.r > 0).sort((a, b) => b.r - a.r).map((o) => o.x);
+    }
+
     /* ---------- Google Programmable Search Engine (free version, shown by Google's own script) ---------- */
     const googleOk = (id) => /^[a-z0-9:_-]{6,60}$/i.test(String(id || ''));
     let googleReady = null, googleBox = null, googleWords = '';
@@ -282,8 +350,8 @@
        box: where the page goes. onPick(name): called when a kind on the left is chosen. */
     function run(words, want, box, onPick, googleId) {
         const google = googleOk(googleId);
-        const state = { words, want: kindOf(want) || (google ? 'google' : 'book'), chosen: '', kinds: {}, box, onPick, googleId, google };
-        if (state.want === 'google' && !google) state.want = 'book';
+        const state = { words, want: kindOf(want) || 'directory', chosen: '', kinds: {}, box, onPick, googleId, google };
+        if (state.want === 'google' && !google) state.want = 'directory';
         now = state;
         const nav = el('nav', 'oer-nav'), navList = el('ul', 'oer-nav-list'), status = waiting('Searching free and open collections…');
         nav.setAttribute('aria-label', 'Kinds of material found');
@@ -294,6 +362,26 @@
         layout.append(nav, main);
         box.replaceChildren(layout, siteLinks(words));
         Object.assign(state, { nav, navList, status, main });
+        {
+            const b = el('button', 'oer-nav-btn oer-nav-dir');
+            b.type = 'button';
+            b.dataset.kind = 'directory';
+            b.hidden = true;
+            b.append(el('span', '', 'OER websites (Library list)'));
+            b.addEventListener('click', () => { show(state, 'directory'); state.onPick('OER Websites'); });
+            const li = el('li');
+            li.append(b);
+            navList.append(li);
+            state.kinds.directory = { done: false, items: [], button: b, failed: false };
+            loadDirectory().then((list) => {
+                if (now !== state) return;
+                const found = findSites(list, words);
+                Object.assign(state.kinds.directory, { done: true, items: found, all: list });
+                b.hidden = false;
+                b.append(el('span', 'oer-count', String(found.length)));
+                decide(state);
+            }).catch(() => { if (now !== state) return; Object.assign(state.kinds.directory, { done: true, failed: true }); decide(state); });
+        }
         if (google) {
             const b = el('button', 'oer-nav-btn oer-nav-google');
             b.type = 'button';
@@ -328,14 +416,14 @@
     }
     /* Shows the kind asked for if it was found; otherwise the first kind found, in the order of the list. */
     function decide(state) {
-        const ks = state.kinds, all = ORDER.every((k) => ks[k].done);
+        const ks = state.kinds, all = ORDER.concat('directory').every((k) => ks[k].done);
         if (all) state.status.remove();
         if (state.chosen) return;
         const w = ks[state.want];
         if (!w) return;
         if (w.done && w.items.length) return show(state, state.want);
         if (!w.done) return;
-        for (const k of ORDER) {
+        for (const k of ['directory'].concat(ORDER)) {
             if (!ks[k].done) return;
             if (ks[k].items.length) return show(state, k);
         }
@@ -351,6 +439,18 @@
         if (!s || (k !== 'google' && !s.items.length)) return;
         state.chosen = k;
         Object.values(state.kinds).forEach((x) => { x.button.classList.toggle('on', x === s); x.button.setAttribute('aria-current', x === s ? 'true' : 'false'); });
+        if (k === 'directory') {
+            const head = el('div', 'oer-main-head');
+            head.append(el('h2', 'oer-head', 'OER websites (Library list)'), el('p', 'oer-sub', 'Checked open educational websites and open access journals chosen by the Library. “Search here” runs your words on that website.'));
+            const ul = el('ul', 'oer-list'), more = el('button', 'oer-more', 'Show more');
+            more.type = 'button';
+            let shown = 0;
+            const add = () => { ul.append(...s.items.slice(shown, shown + 25).map((x) => siteItem(x, state.words))); shown += 25; if (shown >= s.items.length) more.remove(); };
+            state.main.replaceChildren(head, ul, more);
+            add();
+            more.addEventListener('click', add);
+            return;
+        }
         if (k === 'google') {
             const head = el('div', 'oer-main-head');
             head.append(el('h2', 'oer-head', 'OER websites (Google)'), el('p', 'oer-sub', 'Google results from open educational websites chosen by the Library. Check the licence on each website before you reuse a material.'));
