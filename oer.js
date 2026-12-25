@@ -96,10 +96,10 @@
           uses: ['year'], url: (w, f) => ndliCd(w, f),
           what: 'Previous question papers and practice sets (banking, SSC, railways, entrance tests and more) from NDLI Career Development.' },
         { src: 'swayam', hs: 'swayam', title: 'SWAYAM courses', levels: ['ug', 'pg'], kinds: ['course', 'video'],
-          uses: [], url: (w) => 'https://swayam.gov.in/courses?search=' + enc(w),
+          uses: [], lang: 'eng', url: (w) => 'https://swayam.gov.in/courses?search=' + enc(w),
           what: 'Free MOOCs from universities, UGC, CEC, IGNOU, NPTEL and other national coordinators.' },
         { src: 'nptel', hs: 'nptel', licence: 'CC BY-SA',  title: 'NPTEL courses & video lectures', levels: ['ug', 'pg'], kinds: ['course', 'video'],
-          uses: [], url: (w) => 'https://nptel.ac.in/courses#q=' + enc(w),
+          uses: [], noYear: true, lang: 'eng', url: (w) => 'https://nptel.ac.in/courses#q=' + enc(w),
           what: 'IIT and IISc courses with videos, transcripts and assignments. Use the UG / PG filter on the NPTEL page.' },
         { src: 'swayamprabha', hs: 'swayamprabha', title: 'SWAYAM Prabha video lectures', levels: ['ug', 'pg', 'exam'], kinds: ['video'],
           uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'swayamprabha'), via: 'NDLI',
@@ -108,10 +108,10 @@
           uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'inflibnet_epgp'), via: 'NDLI',
           what: 'e-PG Pathshala modules, searched through NDLI (NDLI lists every e-PG Pathshala module and links back to it).' },
         { src: 'eadhyayan', hs: 'eadhyayan', licence: 'CC BY-SA',  title: 'e-Adhyayan e-books', levels: ['pg', 'ug'], kinds: ['book'],
-          uses: [], url: () => 'https://epgp.inflibnet.ac.in/', browse: true,
+          uses: [], noYear: true, lang: 'eng', url: () => 'https://epgp.inflibnet.ac.in/', browse: true,
           what: 'Postgraduate e-books made from e-PG Pathshala. Opens on the e-PG Pathshala portal – choose e-Adhyayan there.' },
         { src: 'vlab', hs: 'vlab', title: 'Virtual Labs', levels: ['ug', 'pg'], kinds: ['lab'],
-          uses: [], url: () => 'https://www.vlab.co.in/', browse: true,
+          uses: [], noYear: true, lang: 'eng', url: () => 'https://www.vlab.co.in/', browse: true,
           what: 'Simulation labs in science and engineering from IITs and partner institutes.' },
         { src: 'shodhganga', hs: 'shodhganga', title: 'Shodhganga theses', levels: ['research'], kinds: ['thesis'],
           uses: ['year', 'newest'], url: (w, f) => dspace('https://shodhganga.inflibnet.ac.in/', w, f),
@@ -182,7 +182,27 @@
         if (f.sources.length && !f.sources.includes(card.src)) return false;
         if (f.levels.length && !card.levels.some((l) => f.levels.includes(l))) return false;
         if (f.kinds.length && !card.kinds.some((k) => f.kinds.includes(k))) return false;
+        if (skipWhy(card, f)) return false;
         return true;
+    }
+    /* A source that cannot keep to the year or language filter is left out (and named), so the list only holds matching items. */
+    function skipWhy(card, f) {
+        if ((f.from || f.to) && card.noYear) return 'year';
+        if (f.lang && !card.uses.includes('language') && card.lang !== f.lang) return 'language';
+        return '';
+    }
+    /* Material type of one result: fixed for most sources, read from the title for NDLI. */
+    function kindsOf(x, card) {
+        const t = String(x.title || '') + ' ' + String(x.note || '');
+        if (card.hs === 'ndliexam') return /question|paper|previous|model test|mock|solved/i.test(t) ? ['paper'] : ['book'];
+        if (card.hs === 'ndli') {
+            if (/question paper|exam(ination)? paper|previous year|model paper/i.test(t)) return ['paper'];
+            if (/video|lecture \d|\blecture\b/i.test(t)) return ['video'];
+            if (/\bmooc\b|\bcourse\b/i.test(t)) return ['course'];
+            if (/module|e-?content|lesson|\bunit\b|e-?text/i.test(t)) return ['module'];
+            return ['book'];
+        }
+        return card.kinds;
     }
 
     function checkGroup(title, items, list, counts, onChange, open) {
@@ -245,7 +265,7 @@
         ni.checked = f.newest;
         ni.addEventListener('change', () => { f.newest = ni.checked; onChange(); });
         newest.append(ni, el('span', 'oer-fname', 'Newest first'));
-        box.append(row, quick, newest, el('p', 'oer-fhelp', 'Year works fully on NDLI exam papers, Shodhganga and Shodhgangotri; SWAYAM courses are kept by course year. Other sources have no year.'));
+        box.append(row, quick, newest, el('p', 'oer-fhelp', 'Only results with a year inside your range are shown. NPTEL, e-Adhyayan and Virtual Labs give no year, so they are left out while a year is set.'));
         return box;
     }
 
@@ -257,7 +277,7 @@
         sel.setAttribute('aria-label', 'Language');
         LANGS.forEach(([v, label]) => { const o = el('option', '', label); o.value = v; o.selected = f.lang === v; sel.append(o); });
         sel.addEventListener('change', () => { f.lang = sel.value; onChange(); });
-        box.append(sel, el('p', 'oer-fhelp', 'Language works on NDLI, e-PG Pathshala and SWAYAM Prabha.'));
+        box.append(sel, el('p', 'oer-fhelp', 'Hindi and Tamil are searched on NDLI, e-PG Pathshala and SWAYAM Prabha. English also keeps SWAYAM, NPTEL, e-Adhyayan and Virtual Labs (English courses).'));
         return box;
     }
 
@@ -367,9 +387,12 @@
         wrap.append(prog, lines, chipsBar, failNote, empty, list, moreBtn);
         const items = [], seen = new Set(), byKey = new Map();
         let picked = '', logged = false;
+        const strict = !!(f.from || f.to || f.kinds.length);   /* filters checked on each result here */
+        const kept = {};                                       /* results kept per source after those checks */
+        const keyOf = (d) => cardKey(d.card);
 
         function drawList() {
-            const sorted = items.slice().sort((x, y) => y.s - x.s);
+            const sorted = items.slice().sort((x, y) => (f.newest ? ((y.year || 0) - (x.year || 0)) : 0) || (y.s - x.s));
             list.replaceChildren(...sorted.map(allItem));
             [...list.children].forEach((li) => { li.hidden = !!picked && li.dataset.key !== picked; });
         }
@@ -383,8 +406,13 @@
                 b.addEventListener('click', () => { picked = key; drawChips(); drawList(); });
                 return b;
             };
-            chipsBar.replaceChildren(make('All sources', String(have.length), ''), ...have.map((d) => make(d.card.title, d.total.toLocaleString('en-IN'), cardKey(d.card))));
-            chipsBar.hidden = !have.length;
+            const shownHave = strict ? have.filter((d) => kept[keyOf(d)]) : have;
+            chipsBar.replaceChildren(make('All sources', String(shownHave.length), ''), ...shownHave.map((d) => make(d.card.title, (strict ? kept[keyOf(d)] + (d.more ? '+' : '') : d.total.toLocaleString('en-IN')), keyOf(d))));
+            chipsBar.hidden = !shownHave.length;
+            /* Source filter on the left: show the real number of results */
+            const sums = {};
+            feeds.forEach((d) => { if (d.done && !d.error) sums[d.card.src] = (sums[d.card.src] || 0) + (strict ? (kept[keyOf(d)] || 0) : d.total); });
+            document.querySelectorAll('.oer-fsource .oer-count').forEach((c) => { const id = c.dataset.src; if (id in sums) c.textContent = sums[id].toLocaleString('en-IN'); });
         }
         function drawStatus(round) {
             const todo = round.length, finished = round.filter((d) => d.done).length;
@@ -396,7 +424,9 @@
             waiting.textContent = pending.length ? 'Still loading: ' + [...new Set(pending)].join(', ') : '';
             const total = feeds.reduce((n, d) => n + (d.total || 0), 0), ok = feeds.filter((d) => d.done && !d.error).length;
             lines.hidden = !items.length && busy;
-            lines.textContent = total.toLocaleString('en-IN') + ' results found in ' + ok + ' of ' + feeds.length + ' sources · showing ' + items.length + (busy ? ' · more loading…' : '');
+            lines.textContent = strict
+                ? items.length + ' results match your filters, from ' + ok + ' of ' + feeds.length + ' sources' + (feeds.some((d) => d.more) && !busy ? ' · press “Load more” to check more' : '') + (busy ? ' · more loading…' : '')
+                : total.toLocaleString('en-IN') + ' results found in ' + ok + ' of ' + feeds.length + ' sources · showing ' + items.length + (busy ? ' · more loading…' : '');
             const failed = feeds.filter((d) => d.error).map((d) => SOURCE[d.card.src].name);
             failNote.hidden = !failed.length;
             failNote.textContent = 'Could not read now: ' + [...new Set(failed)].join(', ') + ' – please try again later.';
@@ -418,13 +448,16 @@
                     if (!d.start) d.total = r.total || 0;
                     (r.items || []).forEach((x, i) => {
                         if (!x || !/^https:\/\//.test(x.url || '') || seen.has(x.url)) return;
-                        if ((f.from && x.year && x.year < f.from) || (f.to && x.year && x.year > f.to)) return;
+                        if ((f.from || f.to) && (!x.year || (f.from && x.year < f.from) || (f.to && x.year > f.to))) return;
+                        const kinds = kindsOf(x, d.card);
+                        if (f.kinds.length && !kinds.some((k) => f.kinds.includes(k))) return;
                         seen.add(x.url);
+                        kept[keyOf(d)] = (kept[keyOf(d)] || 0) + 1;
                         const key = sameKey(x.title), sc = score(x, words, i + d.start), twin = key.length > 7 && byKey.get(key);
                         if (twin && VIA_NDLI.has(twin.card.hs) && !VIA_NDLI.has(d.card.hs)) {
                             /* Show the item from its own website first; NDLI goes to "Also on". */
                             twin.also = twin.also.filter((a) => a.name !== SOURCE[d.card.src].name).concat({ name: SOURCE[twin.card.src].name, url: twin.url });
-                            Object.assign(twin, { title: x.title, url: x.url, by: x.by || twin.by, note: x.note || '', card: d.card });
+                            Object.assign(twin, { title: x.title, url: x.url, by: x.by || twin.by, note: x.note || '', card: d.card, kinds });
                             twin.s = Math.max(twin.s, sc) + 2;
                             return;
                         }
@@ -435,7 +468,7 @@
                             twin.s = Math.max(twin.s, sc) + 2;
                             return;
                         }
-                        const it = { ...x, card: d.card, s: sc, also: [] };
+                        const it = { ...x, card: d.card, s: sc, also: [], kinds };
                         if (key.length > 7) byKey.set(key, it);
                         items.push(it);
                     });
@@ -469,7 +502,7 @@
     function allItem(x) {
         const li = el('li', 'oer-hit oer-hit-all'), top = el('div', 'oer-hit-top');
         li.dataset.key = cardKey(x.card);
-        top.append(el('span', 'oer-badge-s oer-b-' + x.card.src, SOURCE[x.card.src].name), el('span', 'oer-kind', KINDS.find((k) => k[0] === x.card.kinds[0])[1]));
+        top.append(el('span', 'oer-badge-s oer-b-' + x.card.src, SOURCE[x.card.src].name), el('span', 'oer-kind', KINDS.find((k) => k[0] === (x.kinds || x.card.kinds)[0])[1]));
         if (x.subject) top.append(el('span', 'oer-subj', 'Subject: ' + x.subject));
         const a = el('a', 'oer-hit-title', x.title || 'Untitled');
         a.href = x.url;
@@ -575,9 +608,9 @@
         toggle.addEventListener('click', () => { const on = nav.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(on)); });
         groups.append(
             subjectGroup(f, draw),
-            checkGroup('Source', SOURCES.map((s) => [s.id, s.name]), f.sources, counts, draw),
-            (() => { const g = checkGroup('Level / purpose', LEVELS, f.levels, levelCounts, draw); g.append(el('p', 'oer-fhelp', 'UG and PG are checked by NDLI, e-PG Pathshala and SWAYAM Prabha. The other choices pick the sources that hold that material.')); return g; })(),
-            checkGroup('Material type', KINDS, f.kinds, kindCounts, draw),
+            (() => { const g = checkGroup('Source', SOURCES.map((s) => [s.id, s.name]), f.sources, counts, draw); g.classList.add('oer-fsource'); g.querySelectorAll('input').forEach((i) => { const c = i.parentNode.querySelector('.oer-count'); if (c) { c.dataset.src = i.value; c.textContent = '–'; } }); return g; })(),
+            (() => { const g = checkGroup('Level / purpose', LEVELS, f.levels, null, draw); g.append(el('p', 'oer-fhelp', 'UG and PG are checked by NDLI, e-PG Pathshala and SWAYAM Prabha. The other choices pick the sources that hold that material.')); return g; })(),
+            (() => { const g = checkGroup('Material type', KINDS, f.kinds, null, draw); g.append(el('p', 'oer-fhelp', 'Each result is checked for its type. NDLI items are sorted by their title (question paper, video, module or book).')); return g; })(),
             yearGroup(f, draw),
             langGroup(f, draw)
         );
@@ -589,6 +622,13 @@
         mh.append(el('h2', 'oer-head', 'Results for “' + state.words + '”' + (f.subject ? ' in ' + f.subject : '')),
             el('p', 'oer-sub', cards.length + (cards.length === 1 ? ' source search matches' : ' source searches match') + ' your filters. ' + (state.helper ? 'Results are pulled live from each source; titles open on the source’s own website.' : 'Each one opens that source’s own results in a new tab.')));
         main.append(mh);
+        const left = { year: [], language: [] };
+        const kept = new Set(cards.map((c) => c.src));
+        CARDS.forEach((c) => { const why = skipWhy(c, f); if (why && !kept.has(c.src) && (!f.sources.length || f.sources.includes(c.src))) left[why].push(SOURCE[c.src].name); });
+        const parts = [];
+        if (left.year.length) parts.push([...new Set(left.year)].join(', ') + ' (no year on their items)');
+        if (left.language.length) parts.push([...new Set(left.language)].join(', ') + ' (cannot be filtered by this language)');
+        if (parts.length) main.append(el('p', 'oer-fhelp oer-left', 'Left out because of your filters: ' + parts.join('; ') + '.'));
         if (!cards.length) main.append(el('p', 'oer-none oer-empty', 'No source matches these filters. Remove a filter or press “Clear all”.'));
         else if (state.helper && cards.some((c) => c.hs)) {
             mh.lastChild.textContent = 'One list from all ' + cards.filter((c) => c.hs).length + ' matching sources, best matches first. Titles open on the source’s own website.';
