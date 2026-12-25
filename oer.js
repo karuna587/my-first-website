@@ -130,10 +130,52 @@
           what: 'PhD synopses and research proposals (research in progress).' }
     ];
 
+    /* ---------- Sources and subjects added in the Admin Portal (OER sources section) ---------- */
+    const DEFAULT_SUBJECTS = 'Commerce, Economics, English, Tamil, History, Political Science, Sociology, Psychology, Education, Library and Information Science, Management, Law, Mathematics, Statistics, Physics, Chemistry, Botany, Zoology, Computer Science, Geography, Philosophy';
+    let SUBJECTS = [];
+    const KIND_WORDS = [['course', /course|mooc/i], ['module', /module|e-?content|lesson/i], ['video', /video|lecture/i], ['book', /book|study|material/i], ['paper', /question|paper|exam/i], ['thesis', /thes|dissert|synops/i]];
+    function addCustom(settings) {
+        for (let i = SOURCES.length - 1; i >= 0; i--) if (SOURCES[i].custom) SOURCES.splice(i, 1);
+        for (let i = CARDS.length - 1; i >= 0; i--) if (CARDS[i].custom) CARDS.splice(i, 1);
+        const list = (settings && Array.isArray(settings.sources)) ? settings.sources : [];
+        list.forEach((x, i) => {
+            const name = String(x.name || '').trim(), search = String(x.search || '').trim(), home = String(x.home || '').trim() || search;
+            if (!name || !/^https:\/\//.test(home)) return;
+            const id = 'c' + i, kindText = String(x.kind || '');
+            const kinds = KIND_WORDS.filter(([, re]) => re.test(kindText)).map(([k]) => k);
+            SOURCES.push({ id, name, home, by: String(x.by || '').trim() || 'Added by the library', about: kindText || 'Added by the library.', custom: true });
+            const hasQ = /^https:\/\//.test(search) && search.includes('{q}');
+            CARDS.push({ src: id, hs: hasQ ? 'custom' : '', cid: i, custom: true, title: name, levels: ['ug', 'pg', 'exam', 'entrance', 'research'], kinds: kinds.length ? kinds : ['book', 'module'],
+                uses: [], url: (w) => hasQ ? search.split('{q}').join(enc(w)) : home, browse: !hasQ,
+                what: (kindText ? kindText + '. ' : '') + 'Added by the library.' });
+        });
+        Object.keys(SOURCE).forEach((k) => delete SOURCE[k]);
+        SOURCES.forEach((x) => { SOURCE[x.id] = x; });
+        SUBJECTS = String((settings && settings.subjects) || DEFAULT_SUBJECTS).split(',').map((t) => t.trim()).filter(Boolean);
+    }
+    function subjectGroup(f, onChange) {
+        const box = el('details', 'oer-fgroup');
+        box.open = true;
+        box.append(el('summary', 'oer-fhead', 'Subject'));
+        const ul = el('ul', 'oer-flist oer-subjects');
+        [''].concat(SUBJECTS).forEach((sub) => {
+            const li = el('li'), lab = el('label', 'oer-fopt'), input = el('input');
+            input.type = 'radio';
+            input.name = 'oer-subject';
+            input.checked = f.subject === sub;
+            input.addEventListener('change', () => { f.subject = sub; onChange(); });
+            lab.append(input, el('span', 'oer-fname', sub || 'Any subject'));
+            li.append(lab);
+            ul.append(li);
+        });
+        box.append(ul, el('p', 'oer-fhelp', 'The subject is added to your search words in every source.'));
+        return box;
+    }
+
     /* Choice from the home-page search box ("type" in the address). */
     function preset(type) {
         const t = String(type || '').toLowerCase();
-        const f = { sources: [], levels: [], kinds: [], from: 0, to: 0, lang: '', newest: false };
+        const f = { sources: [], levels: [], kinds: [], from: 0, to: 0, lang: '', newest: false, subject: '' };
         if (/ug|pg|course/.test(t)) f.levels = ['ug', 'pg'];
         else if (/competitive|entrance|exam/.test(t)) f.levels = ['exam', 'entrance'];
         else if (/thes|research/.test(t)) f.levels = ['research'];
@@ -242,8 +284,10 @@
     /* ---------- Results pulled through the OER helper (Cloudflare Worker) ---------- */
     const hitCache = new Map();
     function helperUrl(card, words, f, start, token) {
-        const p = new URLSearchParams({ src: card.hs, q: words, start: String(start || 0) });
+        const p = new URLSearchParams({ src: card.hs, q: state.words, start: String(start || 0) });
+        if (f.subject) p.set('subject', f.subject);
         if (token) p.set('token', token);
+        if (card.hs === 'custom') p.set('id', String(card.cid));
         if (f.from) p.set('from', f.from);
         if (f.to) p.set('to', f.to);
         if (f.newest) p.set('newest', '1');
@@ -334,7 +378,7 @@
                 b.addEventListener('click', () => { picked = key; drawChips(); drawList(); });
                 return b;
             };
-            chipsBar.replaceChildren(make('All sources', String(have.length), ''), ...have.map((d) => make(d.card.title, d.total.toLocaleString('en-IN'), d.card.hs)));
+            chipsBar.replaceChildren(make('All sources', String(have.length), ''), ...have.map((d) => make(d.card.title, d.total.toLocaleString('en-IN'), cardKey(d.card))));
             chipsBar.hidden = !have.length;
         }
         function drawStatus(round) {
@@ -387,10 +431,12 @@
         round();
         return wrap;
     }
+    const cardKey = (c) => (c.custom ? 'custom' + c.cid : c.hs);
     function allItem(x) {
         const li = el('li', 'oer-hit oer-hit-all'), top = el('div', 'oer-hit-top');
-        li.dataset.key = x.card.hs;
+        li.dataset.key = cardKey(x.card);
         top.append(el('span', 'oer-badge-s oer-b-' + x.card.src, SOURCE[x.card.src].name), el('span', 'oer-kind', KINDS.find((k) => k[0] === x.card.kinds[0])[1]));
+        if (x.subject) top.append(el('span', 'oer-subj', 'Subject: ' + x.subject));
         const a = el('a', 'oer-hit-title', x.title || 'Untitled');
         a.href = x.url;
         a.target = '_blank';
@@ -463,7 +509,7 @@
     }
 
     function draw() {
-        const { words, f, box } = state;
+        const { f, box } = state, words = f.subject ? state.words + ' ' + f.subject : state.words;
         const counts = {};
         const levelCounts = {}, kindCounts = {};
         const base = { ...f, sources: [] };
@@ -489,6 +535,7 @@
         const groups = el('div', 'oer-fgroups');
         toggle.addEventListener('click', () => { const on = nav.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(on)); });
         groups.append(
+            subjectGroup(f, draw),
             checkGroup('Source', SOURCES.map((s) => [s.id, s.name]), f.sources, counts, draw),
             checkGroup('Level / purpose', LEVELS, f.levels, levelCounts, draw),
             checkGroup('Material type', KINDS, f.kinds, kindCounts, draw),
@@ -500,7 +547,7 @@
 
         const main = el('div', 'oer-main oer-fade');
         const mh = el('div', 'oer-main-head');
-        mh.append(el('h2', 'oer-head', 'Results for “' + words + '”'),
+        mh.append(el('h2', 'oer-head', 'Results for “' + state.words + '”' + (f.subject ? ' in ' + f.subject : '')),
             el('p', 'oer-sub', cards.length + (cards.length === 1 ? ' source search matches' : ' source searches match') + ' your filters. ' + (state.helper ? 'Results are pulled live from each source; titles open on the source’s own website.' : 'Each one opens that source’s own results in a new tab.')));
         main.append(mh);
         if (!cards.length) main.append(el('p', 'oer-none oer-empty', 'No source matches these filters. Remove a filter or press “Clear all”.'));
@@ -519,6 +566,7 @@
     }
 
     function run(words, type, box, onPick, helper) {
+        addCustom(window.OER_SETTINGS);
         state = { words: String(words || '').trim(), f: preset(type), box, type, helper: /^https:\/\//.test(helper || '') ? helper.trim() : '' };
         draw();
     }

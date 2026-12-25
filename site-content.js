@@ -531,6 +531,7 @@
         const tab = c && c.search && c.search.tabs && c.search.tabs[3];
         const name = 'OER (Open Educational Resources)';
         oerGoogleId = (c && c.search && c.search.oerHelper) || '';
+        window.OER_SETTINGS = (c && c.oer) || {};
         if (!oerPageReady) {
             oerPageReady = true;
             const inner = el('div', 'site-page-inner oer-page-inner');

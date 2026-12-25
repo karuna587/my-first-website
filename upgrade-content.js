@@ -68,6 +68,9 @@
             oer.websitesAdded = true;
             if (!/website/i.test(oer.options)) oer.options = 'OER Websites, ' + oer.options;
         }
+        /* OER sources section of the Admin Portal: your own extra sources and the Subject filter list. */
+        if (!c.oer) c.oer = { sources: [], subjects: 'Commerce, Economics, English, Tamil, History, Political Science, Sociology, Psychology, Education, Library and Information Science, Management, Law, Mathematics, Statistics, Physics, Chemistry, Botany, Zoology, Computer Science, Geography, Philosophy' };
+        if (!Array.isArray(c.oer.sources)) c.oer.sources = [];
         /* OER now searches only Government of India and INFLIBNET sources. The filters are set once. */
         if (oer && !oer.govSources) {
             oer.govSources = true;
