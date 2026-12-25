@@ -145,7 +145,7 @@
         SUBJECTS = String((settings && settings.subjects) || DEFAULT_SUBJECTS).split(',').map((t) => t.trim()).filter(Boolean);
     }
     function subjectGroup(f, onChange) {
-        const box = el('details', 'oer-fgroup');
+        const box = el('details', 'oer-fgroup oer-fsubject');
         box.open = true;
         box.append(el('summary', 'oer-fhead', 'Subject'));
         const ul = el('ul', 'oer-flist oer-subjects');
@@ -154,6 +154,7 @@
             input.type = 'radio';
             input.name = 'oer-subject';
             input.checked = f.subject === sub;
+            input.value = sub;
             input.addEventListener('change', () => { f.subject = sub; onChange(); });
             lab.append(input, el('span', 'oer-fname', sub || 'Any subject'));
             li.append(lab);
@@ -414,6 +415,40 @@
             feeds.forEach((d) => { if (d.done && !d.error) sums[d.card.src] = (sums[d.card.src] || 0) + (strict ? (kept[keyOf(d)] || 0) : d.total); });
             document.querySelectorAll('.oer-fsource .oer-count').forEach((c) => { const id = c.dataset.src; if (id in sums) c.textContent = sums[id].toLocaleString('en-IN'); });
         }
+        /* Filters: after the search, hide the choices that have no results for these words.
+           A group where the user has ticked something keeps all its choices, so it can be changed. */
+        function facets() {
+            const nav = document.querySelector('.oer-filters');
+            if (!nav) return;
+            const has = { src: new Set(), level: new Set(), kind: new Set() };
+            items.forEach((x) => {
+                has.src.add(x.card.src); (x.also || []).forEach((a) => { const s = SOURCES.find((y) => y.name === a.name); if (s) has.src.add(s.id); });
+                x.card.levels.forEach((l) => has.level.add(l));
+                (x.kinds || x.card.kinds).forEach((k) => has.kind.add(k));
+            });
+            const failed = new Set(feeds.filter((d) => d.error).map((d) => d.card.src));
+            const hideIn = (cls, keep, busy) => {
+                const g = nav.querySelector('.' + cls);
+                if (!g) return;
+                let any = false;
+                g.querySelectorAll('li').forEach((li) => {
+                    const i = li.querySelector('input'), on = busy || i.checked || keep(i.value);
+                    li.hidden = !on;
+                    if (on) any = true;
+                });
+                g.hidden = !any;
+            };
+            hideIn('oer-fsource', (v) => has.src.has(v) || failed.has(v), f.sources.length > 0);
+            hideIn('oer-flevel', (v) => has.level.has(v), f.levels.length > 0);
+            hideIn('oer-fkind', (v) => has.kind.has(v), f.kinds.length > 0);
+            const inItems = (sub) => {
+                /* A subject shows when one of its main words (not "science", "studies" ...) is in a result's subject or title. */
+                const all = toks(sub), main = all.filter((x) => !/^(science|sciences|studies|study|engineering|technology|education)$/.test(x));
+                const w = (main.length ? main : all).map(stemW);
+                return items.some((x) => { const t = toks((x.subject || '') + ' ' + (x.title || '')).map(stemW); return w.some((a) => t.some((y) => y.startsWith(a) || (y.length > 3 && a.startsWith(y)))); });
+            };
+            hideIn('oer-fsubject', (v) => v === '' || inItems(v), !!f.subject);
+        }
         function drawStatus(round) {
             const todo = round.length, finished = round.filter((d) => d.done).length;
             const pending = round.filter((d) => !d.done).map((d) => SOURCE[d.card.src].name);
@@ -480,6 +515,7 @@
                 drawList();
                 drawChips();
                 drawStatus(todo);
+                if (feeds.every((x) => x.done)) facets();
                 if (!logged && feeds.every((x) => x.done)) {
                     logged = true;
                     const total = feeds.reduce((n, x) => n + (x.total || 0), 0);
@@ -609,8 +645,8 @@
         groups.append(
             subjectGroup(f, draw),
             (() => { const g = checkGroup('Source', SOURCES.map((s) => [s.id, s.name]), f.sources, counts, draw); g.classList.add('oer-fsource'); g.querySelectorAll('input').forEach((i) => { const c = i.parentNode.querySelector('.oer-count'); if (c) { c.dataset.src = i.value; c.textContent = '–'; } }); return g; })(),
-            (() => { const g = checkGroup('Level / purpose', LEVELS, f.levels, null, draw); g.append(el('p', 'oer-fhelp', 'UG and PG are checked by NDLI, e-PG Pathshala and SWAYAM Prabha. The other choices pick the sources that hold that material.')); return g; })(),
-            (() => { const g = checkGroup('Material type', KINDS, f.kinds, null, draw); g.append(el('p', 'oer-fhelp', 'Each result is checked for its type. NDLI items are sorted by their title (question paper, video, module or book).')); return g; })(),
+            (() => { const g = checkGroup('Level / purpose', LEVELS, f.levels, null, draw); g.classList.add('oer-flevel'); g.append(el('p', 'oer-fhelp', 'UG and PG are checked by NDLI, e-PG Pathshala and SWAYAM Prabha. The other choices pick the sources that hold that material.')); return g; })(),
+            (() => { const g = checkGroup('Material type', KINDS, f.kinds, null, draw); g.classList.add('oer-fkind'); g.append(el('p', 'oer-fhelp', 'Each result is checked for its type. NDLI items are sorted by their title (question paper, video, module or book).')); return g; })(),
             yearGroup(f, draw),
             langGroup(f, draw)
         );
