@@ -1142,6 +1142,10 @@
         .oer-hit-all .oer-hit-title { font-size: 1.02rem; }
         .oer-hit-top { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.25rem; font-size: 0.74rem; }
         .oer-subj { padding: 0.1rem 0.5rem; border-radius: 4px; background: #f0fdf4; color: #166534; font-weight: 600; }
+        .oer-also { display: block; margin-top: 0.15rem; font-size: 0.76rem; color: #64748b; }
+        .oer-also a { color: var(--primary-blue); font-weight: 600; }
+        .oer-didyou { margin: 0.3rem 0 0.6rem; padding: 0.5rem 0.8rem; border-radius: 8px; background: #fef9c3; color: #713f12; font-size: 0.92rem; }
+        .oer-didyou a { font-weight: 700; text-decoration: underline; }
         .oer-badge-s { padding: 0.1rem 0.5rem; border-radius: 4px; background: #e0ecf6; color: #0b3c5d; font-weight: 800; }
         .oer-combined { padding-top: 0.6rem; }
         .oer-combined .oer-total { margin-top: 0.2rem; }
@@ -1815,7 +1819,7 @@
     <!-- Library Catalog search (books from the library's SOUL Excel file, in catalog.json) -->
     <script src="catalog.js?v=6"></script>
     <!-- OER search (free, openly licensed books, articles, videos, images and courses) -->
-    <script src="oer.js?v=15"></script>
+    <script src="oer.js?v=16"></script>
     <!-- JavaScript Interactions -->
     <script>
         const searchConfig = {
@@ -2094,6 +2098,7 @@ html[data-theme="night"] .oer-hits{background:#121212;border-color:#444}html[dat
 html[data-theme="night"] .oer-badge-s{background:#1f1f1f;color:#f5c542;border:1px solid #444}
 html[data-theme="night"] .oer-progress{background:#121212;border-color:#444;color:#f2f2f2}html[data-theme="night"] .oer-spinner{border-color:#444;border-top-color:#f5c542}html[data-theme="night"] .oer-pbar{background:#333}html[data-theme="night"] .oer-pfill{background:#f5c542}html[data-theme="night"] .oer-pwait{color:#bdbdbd}html[data-theme="night"] .tab-sub{color:inherit}
 html[data-theme="night"] .oer-subj{background:#1f1f1f;color:#86efac;border:1px solid #444}
+html[data-theme="night"] .oer-also a{color:#f5c542}html[data-theme="night"] .oer-didyou{background:#1f1f1f;color:#fde68a;border:1px solid #444}
 html[data-theme="night"] .oer-open.oer-here{background:#f5c542;color:#241a00;border-color:#f5c542}
 html[data-theme="night"] .oer-cat{background:#121212;border-color:#555;color:#f2f2f2}html[data-theme="night"] .oer-cat[aria-pressed="true"]{background:#f5c542;border-color:#f5c542;color:#241a00}html[data-theme="night"] .oer-kind-2{background:#1b1b1b;color:#d0d0d0}
 html[data-theme="night"] .oer-note{background:#0f2e1b;border-color:#166534;color:#bbf7d0}html[data-theme="night"] .oer-home,html[data-theme="night"] .oer-head,html[data-theme="night"] .oer-title,html[data-theme="night"] .oer-sites h3,html[data-theme="night"] .oer-chip,html[data-theme="night"] .oer-more,html[data-theme="night"] .oer-open,html[data-theme="night"] .oer-nav-btn.on{color:#f5c542}html[data-theme="night"] .oer-nav,html[data-theme="night"] .oer-main{background:#121212;border-color:#2b2b2b}html[data-theme="night"] .oer-nav-btn{color:#f2f2f2}html[data-theme="night"] .oer-nav-btn:hover{background:#1b1b1b}html[data-theme="night"] .oer-nav-btn.on{background:#262626;border-color:#f5c542}html[data-theme="night"] .oer-count{background:#000;border-color:#555;color:#d0d0d0}html[data-theme="night"] .oer-main-head,html[data-theme="night"] .oer-item{border-color:#2b2b2b}html[data-theme="night"] .oer-by,html[data-theme="night"] .oer-about,html[data-theme="night"] .oer-src,html[data-theme="night"] .oer-wait,html[data-theme="night"] .oer-none,html[data-theme="night"] .oer-sub,html[data-theme="night"] .oer-nav-head{color:#d0d0d0}html[data-theme="night"] .oer-empty{color:#fdba74}html[data-theme="night"] .oer-kind{background:#262626;color:#f2f2f2}html[data-theme="night"] .oer-lic{background:#0f2e1b;color:#86efac}html[data-theme="night"] .oer-sites{background:#0a0a0a;border-color:#2b2b2b}html[data-theme="night"] .oer-chip,html[data-theme="night"] .oer-more,html[data-theme="night"] .oer-open{background:#121212;border-color:#555}html[data-theme="night"] .oer-open:hover{background:#f5c542;color:#241a00}html[data-theme="night"] .oer-thumb{background:#262626}html[data-theme="night"] .oer-bar{background:#0a0a0a;border-color:#2b2b2b;color:#f5c542}html[data-theme="night"] .oer-back{background:#121212;color:#f5c542;border-color:#555}html[data-theme="night"] .oer-back:hover{background:#1b1b1b}

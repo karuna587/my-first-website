@@ -28,10 +28,11 @@ const SECTIONS = [
     { id: 'search', name: 'Search box', at: ['.search-card'], fields: [{ key: 'tabs', label: 'Search tabs', type: 'sheet', fixed: true, help: 'Separate the filters with commas.', columns: [text('tab', 'Tab name'), text('placeholder', 'Text inside the box', { wide: 1 }), { key: 'options', label: 'Filters', type: 'long' }] },
         text('oerHelper', 'OER helper address (Cloudflare Worker)', { wide: 1, help: 'Paste the address of your OER helper, for example https://oer-helper.yourname.workers.dev. With it, the OER page shows real results from each source. Leave it empty to show only the source links.' })] },
     { id: 'oer', name: 'OER sources', at: ['.search-card'], fields: [
-        { key: 'status', label: 'Are the OER sources working?', type: 'oerStatus', help: 'Press “Check sources”. Green means the source is working and sends results. Red means it is not working right now (the reason is shown). It tests each source with the word “library”.' },
+        { key: 'status', label: 'Are the OER sources working?', type: 'oerStatus', help: 'The helper checks every source by itself each morning; you can also press “Check sources now”. Green means the source is working and sends results. Red means it is not working right now (the reason is shown). It tests each source with the word “library”.' },
         { key: 'sources', label: 'Your own extra OER sources', type: 'sheet', file: 'OER Sources', help: 'One row for each source. In “Search address”, put {q} where the search words go, for example https://repository.example.ac.in/simple-search?query={q}. Addresses with “simple-search” (DSpace repositories) show full results with author and year. Without {q}, the source is shown only as a link to its website.', columns: [
             text('name', 'Source name', { wide: 1 }), text('search', 'Search address (with {q})', { wide: 1 }), text('home', 'Website', { wide: 1 }), text('by', 'Run by (optional)'), text('kind', 'Material type (optional)')] },
-        { key: 'subjects', label: 'Subjects in the OER “Subject” filter', type: 'long', help: 'Separate the subjects with commas. The order here is the order on the website.' }] },
+        { key: 'subjects', label: 'Subjects in the OER “Subject” filter', type: 'long', help: 'Separate the subjects with commas. The order here is the order on the website.' },
+        { key: 'searchStats', label: 'What students searched (last 30 days)', type: 'oerStats', help: 'Only the search words and how many times. No names or other details are kept.' }] },
     { id: 'journals', name: 'ONOS Publishers', at: ['.search-card'], fields: [{ key: 'items', label: 'ONOS publishers', type: 'sheet', file: 'ONOS Publishers', paged: true, checkLinks: true,
         help: 'Press “Check links”. Green means the website is active. Red means it is not active. You can also add journals here. Visitors find them in the ONOS tab of the search box.', columns: [
             text('name', 'Publisher or journal', { wide: 1, also: ['Name', 'Journal Title', 'Journal Name', 'Title', 'Journal', 'Title of the Journal'] }), text('link', 'Web address', { wide: 1, web: 1, also: ['URL', 'Journal URL', 'Link', 'Website', 'Title URL'] }),
@@ -613,16 +614,30 @@ function fieldView(field, data, prefix) {
             const address = await choosePage(input.value, data.heading || '');
             if (address) data[field.key] = input.value = address;
         } })));
-    } else box.append(...({ photos: photosField, blocks: blocksField, catalog: catalogField, oerStatus: oerStatusField }[field.type] || sheetField)(field, data).filter(Boolean));
+    } else box.append(...({ photos: photosField, blocks: blocksField, catalog: catalogField, oerStatus: oerStatusField, oerStats: oerStatsField }[field.type] || sheetField)(field, data).filter(Boolean));
     return box;
 }
 
 /* ---------- OER sources: working (green) or not working (red), checked by the OER helper ---------- */
 function oerStatusField() {
     const helper = String((content && content.search && content.search.oerHelper) || '').trim().replace(/\/+$/, '');
-    const info = make('p', { className: 'catalog-info', textContent: helper ? 'Not checked yet. Press “Check sources”.' : 'First paste the OER helper address in the “Search box” section and save it.' });
+    const info = make('p', { className: 'catalog-info', textContent: helper ? 'Looking for the last check…' : 'First paste the OER helper address in the “Search box” section and save it.' });
     const table = make('table', { className: 'oer-status' });
-    const button = make('button', { type: 'button', className: 'main', textContent: 'Check sources', disabled: !helper, onclick: async () => {
+    const when = (t) => new Date(t).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+    const show = (r) => {
+        const good = r.results.filter((x) => x.ok).length;
+        info.textContent = good + ' of ' + r.results.length + ' sources are working · ' + (r.automatic ? 'automatic check ' : 'checked ') + when(r.checkedAt) + '. New sources you add are tested after you publish.';
+        table.replaceChildren(make('tr', {}, make('th', { textContent: 'Source' }), make('th', { textContent: 'Working?' }), make('th', { textContent: 'Details' })));
+        r.results.forEach((x) => {
+            const state = make('td', { className: 'link-state ' + (x.ok ? 'ok' : 'bad') }, make('strong', { textContent: x.ok ? '● Working' : '● Not working' }));
+            const detail = x.ok ? (x.total ? x.total.toLocaleString('en-IN') + ' results for “' + r.word + '”' : (x.note || 'Website opens')) : (x.note || 'No answer');
+            table.append(make('tr', {}, make('td', { textContent: x.name }), state, make('td', { textContent: detail + ' · ' + (x.ms / 1000).toFixed(1) + ' s' })));
+        });
+    };
+    if (helper) fetch(helper + '/?status=last&t=' + Date.now(), { cache: 'no-store' }).then((x) => x.json()).then((r) => {
+        if (r && r.ok && r.results) show(r); else info.textContent = 'Not checked yet. Press “Check sources”.';
+    }).catch(() => { info.textContent = 'Not checked yet. Press “Check sources”.'; });
+    const button = make('button', { type: 'button', className: 'main', textContent: 'Check sources now', disabled: !helper, onclick: async () => {
         button.disabled = true;
         button.textContent = 'Checking… (about 20 seconds)';
         info.textContent = 'Please wait – testing every source now…';
@@ -630,22 +645,35 @@ function oerStatusField() {
         try {
             const r = await fetch(helper + '/?status=1&t=' + Date.now(), { cache: 'no-store' }).then((x) => x.json());
             if (!r || !r.ok) throw new Error((r && r.error) || 'no answer');
-            const good = r.results.filter((x) => x.ok).length;
-            info.textContent = good + ' of ' + r.results.length + ' sources are working · checked ' + new Date(r.checkedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. New sources you add are tested after you publish.';
-            table.append(make('tr', {}, make('th', { textContent: 'Source' }), make('th', { textContent: 'Working?' }), make('th', { textContent: 'Details' })));
-            r.results.forEach((x) => {
-                const state = make('td', { className: 'link-state ' + (x.ok ? 'ok' : 'bad') }, make('strong', { textContent: x.ok ? '● Working' : '● Not working' }));
-                const detail = x.ok ? (x.total ? x.total.toLocaleString('en-IN') + ' results for “' + r.word + '”' : (x.note || 'Website opens')) : (x.note || 'No answer');
-                table.append(make('tr', {}, make('td', { textContent: x.name }), state, make('td', { textContent: detail + ' · ' + (x.ms / 1000).toFixed(1) + ' s' })));
-            });
+            show(r);
         } catch (e) {
             info.textContent = 'The OER helper could not be reached. Check its address in the “Search box” section. (' + e.message + ')';
         } finally {
             button.disabled = false;
-            button.textContent = 'Check sources';
+            button.textContent = 'Check sources now';
         }
     } });
     return [make('div', { className: 'tools' }, button), info, table];
+}
+
+/* ---------- OER: what people searched in the last 30 days (counts only, no names) ---------- */
+function oerStatsField() {
+    const helper = String((content && content.search && content.search.oerHelper) || '').trim().replace(/\/+$/, '');
+    const info = make('p', { className: 'catalog-info', textContent: helper ? 'Loading…' : 'First paste the OER helper address in the “Search box” section.' });
+    const box = make('div', { className: 'oer-stats' });
+    const table = (title, rows, col) => {
+        const t = make('table', { className: 'oer-status' });
+        t.append(make('tr', {}, make('th', { textContent: title }), make('th', { textContent: col })));
+        rows.forEach((r) => t.append(make('tr', {}, make('td', { textContent: r.words }), make('td', { textContent: String(col === 'Times' ? r.times : r.noResults) }))));
+        return t;
+    };
+    if (helper) fetch(helper + '/?stats=1&t=' + Date.now(), { cache: 'no-store' }).then((x) => x.json()).then((r) => {
+        if (!r || !r.ok) { info.textContent = r && /OER_KV/.test(r.error || '') ? 'Search counts are off. Connect the OER_KV store to the helper in Cloudflare to turn them on.' : 'Could not read the search counts.'; return; }
+        info.textContent = r.searches.toLocaleString('en-IN') + ' OER searches in the last ' + r.days + ' days.';
+        box.append(make('p', { className: 'label', textContent: 'Most searched' }), table('Search words', r.top, 'Times'));
+        if (r.zero.length) box.append(make('p', { className: 'label', textContent: 'Searches that found nothing (material you may want to add)' }), table('Search words', r.zero, 'Times with no results'));
+    }).catch(() => { info.textContent = 'Could not read the search counts.'; });
+    return [info, box];
 }
 
 /* ---------- Library Catalog book list ---------- */

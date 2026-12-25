@@ -98,16 +98,16 @@
         { src: 'swayam', hs: 'swayam', title: 'SWAYAM courses', levels: ['ug', 'pg'], kinds: ['course', 'video'],
           uses: [], url: (w) => 'https://swayam.gov.in/courses?search=' + enc(w),
           what: 'Free MOOCs from universities, UGC, CEC, IGNOU, NPTEL and other national coordinators.' },
-        { src: 'nptel', hs: 'nptel', title: 'NPTEL courses & video lectures', levels: ['ug', 'pg'], kinds: ['course', 'video'],
+        { src: 'nptel', hs: 'nptel', licence: 'CC BY-SA',  title: 'NPTEL courses & video lectures', levels: ['ug', 'pg'], kinds: ['course', 'video'],
           uses: [], url: (w) => 'https://nptel.ac.in/courses#q=' + enc(w),
           what: 'IIT and IISc courses with videos, transcripts and assignments. Use the UG / PG filter on the NPTEL page.' },
         { src: 'swayamprabha', hs: 'swayamprabha', title: 'SWAYAM Prabha video lectures', levels: ['ug', 'pg', 'exam'], kinds: ['video'],
           uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'swayamprabha'), via: 'NDLI',
           what: 'Lectures from the SWAYAM Prabha TV channels, searched through NDLI.' },
-        { src: 'epgp', hs: 'epgp', title: 'e-PG Pathshala modules', levels: ['pg', 'ug'], kinds: ['module', 'video'],
+        { src: 'epgp', hs: 'epgp', licence: 'CC BY-SA',  title: 'e-PG Pathshala modules', levels: ['pg', 'ug'], kinds: ['module', 'video'],
           uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'inflibnet_epgp'), via: 'NDLI',
           what: 'e-PG Pathshala modules, searched through NDLI (NDLI lists every e-PG Pathshala module and links back to it).' },
-        { src: 'eadhyayan', hs: 'eadhyayan', title: 'e-Adhyayan e-books', levels: ['pg', 'ug'], kinds: ['book'],
+        { src: 'eadhyayan', hs: 'eadhyayan', licence: 'CC BY-SA',  title: 'e-Adhyayan e-books', levels: ['pg', 'ug'], kinds: ['book'],
           uses: [], url: () => 'https://epgp.inflibnet.ac.in/', browse: true,
           what: 'Postgraduate e-books made from e-PG Pathshala. Opens on the e-PG Pathshala portal – choose e-Adhyayan there.' },
         { src: 'vlab', hs: 'vlab', title: 'Virtual Labs', levels: ['ug', 'pg'], kinds: ['lab'],
@@ -245,7 +245,7 @@
         ni.checked = f.newest;
         ni.addEventListener('change', () => { f.newest = ni.checked; onChange(); });
         newest.append(ni, el('span', 'oer-fname', 'Newest first'));
-        box.append(row, quick, newest, el('p', 'oer-fhelp', 'Year works on NDLI exam papers, eGyanKosh, Shodhganga and Shodhgangotri.'));
+        box.append(row, quick, newest, el('p', 'oer-fhelp', 'Year works fully on NDLI exam papers, Shodhganga and Shodhgangotri; SWAYAM courses are kept by course year. Other sources have no year.'));
         return box;
     }
 
@@ -257,7 +257,7 @@
         sel.setAttribute('aria-label', 'Language');
         LANGS.forEach(([v, label]) => { const o = el('option', '', label); o.value = v; o.selected = f.lang === v; sel.append(o); });
         sel.addEventListener('change', () => { f.lang = sel.value; onChange(); });
-        box.append(sel, el('p', 'oer-fhelp', 'Language works on NDLI, e-PG Pathshala and CEC searches.'));
+        box.append(sel, el('p', 'oer-fhelp', 'Language works on NDLI, e-PG Pathshala and SWAYAM Prabha.'));
         return box;
     }
 
@@ -273,9 +273,9 @@
 
 
     /* ---------- Results pulled through the OER helper (Cloudflare Worker) ---------- */
-    const hitCache = new Map();
+    const hitCache = new Map(), PAGE = 20;
     function helperUrl(card, words, f, start, token) {
-        const p = new URLSearchParams({ src: card.hs, q: state.words, start: String(start || 0) });
+        const p = new URLSearchParams({ src: card.hs, q: state.words, start: String(start || 0), rows: String(PAGE) });
         if (f.subject) p.set('subject', f.subject);
         if (token) p.set('token', token);
         if (card.hs === 'custom') p.set('id', String(card.cid));
@@ -325,14 +325,28 @@
     }
 
     /* ---------- One combined result list from all sources ---------- */
+    /* Ranking: how many search words are in the title (with word endings ignored), the exact phrase,
+       a short and clear title, a newer year and the source's own order. */
+    const STOPW = new Set('a an and are as at by for from in into is of on or the to with'.split(' '));
+    const stemW = (w) => w.length > 4 ? w.replace(/(ies|ied)$/, 'y').replace(/(ing|ed|es|s|ment|ation|ational|ers?|ics)$/, '') : w;
+    const toks = (t) => String(t || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !STOPW.has(w));
     function score(x, words, rank) {
-        const t = (x.title || '').toLowerCase(), ws = words.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
-        let s = 0;
-        ws.forEach((w) => { if (t.includes(w)) s += 10; if (new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t)) s += 4; });
-        if (ws.length > 1 && t.includes(ws.join(' '))) s += 25;
+        const t = String(x.title || '').toLowerCase(), tt = toks(t).map(stemW), qw = toks(words);
+        if (!qw.length) return -rank;
+        const hit = qw.filter((w) => { const sw = stemW(w); return tt.some((y) => y.startsWith(sw) || (y.length > 3 && sw.startsWith(y))); }).length;
+        let s = (hit / qw.length) * 40;
+        if (hit === qw.length) s += 20;
+        const phrase = qw.join(' ');
+        if (qw.length > 1 && toks(t).join(' ').includes(phrase)) s += 25;
+        if (tt[0] && tt[0].startsWith(stemW(qw[0]))) s += 5;
+        s -= Math.max(0, tt.length - 12) * 0.4;
         if (x.year) s += Math.max(0, 6 - (new Date().getFullYear() - x.year)) * 0.5;
-        return s - rank * 0.8;
+        if (state.f.subject && x.subject && x.subject.toLowerCase().includes(state.f.subject.toLowerCase())) s += 5;
+        return s - rank * 0.6;
     }
+    /* The same item found in two sources (NDLI also lists NPTEL, e-PG Pathshala and SWAYAM Prabha) is shown once. */
+    const VIA_NDLI = new Set(['ndli', 'ndliexam', 'epgp', 'swayamprabha']);
+    const sameKey = (t) => String(t || '').toLowerCase().replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\b(noc|nptel|new|video|lecture|lectures|module|e-?text)\b/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
     function combined(cards, words, f, head) {
         const feeds = cards.filter((c) => c.hs).map((c) => ({ card: c, start: 0, more: false, total: 0, error: '', done: false, next: null }));
         const wrap = el('div', 'oer-combined');
@@ -351,8 +365,8 @@
         moreBtn.hidden = true;
         lines.hidden = failNote.hidden = empty.hidden = true;
         wrap.append(prog, lines, chipsBar, failNote, empty, list, moreBtn);
-        const items = [], seen = new Set();
-        let picked = '';
+        const items = [], seen = new Set(), byKey = new Map();
+        let picked = '', logged = false;
 
         function drawList() {
             const sorted = items.slice().sort((x, y) => y.s - x.s);
@@ -406,16 +420,45 @@
                         if (!x || !/^https:\/\//.test(x.url || '') || seen.has(x.url)) return;
                         if ((f.from && x.year && x.year < f.from) || (f.to && x.year && x.year > f.to)) return;
                         seen.add(x.url);
-                        items.push({ ...x, card: d.card, s: score(x, words, i + d.start) });
+                        const key = sameKey(x.title), sc = score(x, words, i + d.start), twin = key.length > 7 && byKey.get(key);
+                        if (twin && VIA_NDLI.has(twin.card.hs) && !VIA_NDLI.has(d.card.hs)) {
+                            /* Show the item from its own website first; NDLI goes to "Also on". */
+                            twin.also = twin.also.filter((a) => a.name !== SOURCE[d.card.src].name).concat({ name: SOURCE[twin.card.src].name, url: twin.url });
+                            Object.assign(twin, { title: x.title, url: x.url, by: x.by || twin.by, note: x.note || '', card: d.card });
+                            twin.s = Math.max(twin.s, sc) + 2;
+                            return;
+                        }
+                        if (twin) {
+                            if (twin.card.src !== d.card.src && !twin.also.some((a) => a.name === SOURCE[d.card.src].name)) twin.also.push({ name: SOURCE[d.card.src].name, url: x.url });
+                            if (!twin.subject && x.subject) twin.subject = x.subject;
+                            if (!twin.year && x.year) twin.year = x.year;
+                            twin.s = Math.max(twin.s, sc) + 2;
+                            return;
+                        }
+                        const it = { ...x, card: d.card, s: sc, also: [] };
+                        if (key.length > 7) byKey.set(key, it);
+                        items.push(it);
                     });
                     d.more = !!r.more;
                     d.next = r.next || null;
-                    d.start += 10;
+                    d.start += PAGE;
                 }
                 d.done = true;
                 drawList();
                 drawChips();
                 drawStatus(todo);
+                if (!logged && feeds.every((x) => x.done)) {
+                    logged = true;
+                    const total = feeds.reduce((n, x) => n + (x.total || 0), 0);
+                    fetch(state.helper.replace(/\/+$/, '') + '/?log=' + encodeURIComponent(state.words) + '&n=' + total, { cache: 'no-store' }).catch(() => {});
+                    if (total < 3) fetch(state.helper.replace(/\/+$/, '') + '/?suggest=' + encodeURIComponent(state.words)).then((x) => x.json()).then((g) => {
+                        if (!g || !g.suggestion || g.suggestion === state.words.toLowerCase()) return;
+                        const tip = el('p', 'oer-didyou'), link = el('a', '', g.suggestion);
+                        link.href = 'index.html?oer=' + encodeURIComponent(g.suggestion) + '&type=' + encodeURIComponent(state.type || '');
+                        tip.append('Did you mean: ', link, ' ?');
+                        wrap.insertBefore(tip, lines);
+                    }).catch(() => {});
+                }
             }));
         }
         moreBtn.addEventListener('click', () => { moreBtn.disabled = true; moreBtn.textContent = 'Loading…'; round(); });
@@ -433,8 +476,13 @@
         a.target = '_blank';
         a.rel = 'noopener';
         li.append(top, a);
-        const meta = [x.by, x.year, x.note].filter(Boolean).join(' · ');
+        const meta = [x.by, x.year, x.note, x.card.licence ? 'Licence: ' + x.card.licence : ''].filter(Boolean).join(' · ');
         if (meta) li.append(el('span', 'oer-hit-meta', meta));
+        if (x.also && x.also.length) {
+            const also = el('span', 'oer-also', 'Also on: ');
+            x.also.forEach((o, i) => { const l = el('a', '', o.name + ' ↗'); l.href = o.url; l.target = '_blank'; l.rel = 'noopener'; if (i) also.append(', '); also.append(l); });
+            li.append(also);
+        }
         return li;
     }
     function directLinks(cards, words, f) {
@@ -528,7 +576,7 @@
         groups.append(
             subjectGroup(f, draw),
             checkGroup('Source', SOURCES.map((s) => [s.id, s.name]), f.sources, counts, draw),
-            checkGroup('Level / purpose', LEVELS, f.levels, levelCounts, draw),
+            (() => { const g = checkGroup('Level / purpose', LEVELS, f.levels, levelCounts, draw); g.append(el('p', 'oer-fhelp', 'UG and PG are checked by NDLI, e-PG Pathshala and SWAYAM Prabha. The other choices pick the sources that hold that material.')); return g; })(),
             checkGroup('Material type', KINDS, f.kinds, kindCounts, draw),
             yearGroup(f, draw),
             langGroup(f, draw)
