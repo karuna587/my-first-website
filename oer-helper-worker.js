@@ -1,6 +1,6 @@
 /* OER helper for the Chepauk Campus Library website (Cloudflare Worker, free plan).
    Your web page cannot read SWAYAM, NPTEL, NDLI, Shodhganga ... directly (the browsers block it).
-   This small helper runs on Cloudflare, reads the public search pages of ONLY these sources,
+   This small helper runs on Cloudflare, reads the public search pages of ONLY the Ministry of Education's higher-education schemes,
    and returns the results (title, author, year, link) to your OER page.
    Nothing is stored. Every result links back to the source's own page.
 
@@ -45,6 +45,8 @@ export default {
             else if (src === 'epgp') out = await ndli('he', qs, f, 'inflibnet_epgp', p.get('token'));
             else if (src === 'cec') out = await ndli('he', qs, f, 'cec', p.get('token'));
             else if (src === 'eadhyayan') out = await eadhyayan(q, f, ctx);
+            else if (src === 'swayamprabha') out = await ndli('he', qs, f, 'swayamprabha', p.get('token'));
+            else if (src === 'vlab') out = await vlab(q, f, ctx);
             else if (src === 'custom') out = await custom(parseInt(p.get('id'), 10), qs, f, ctx);
             else return new Response(JSON.stringify({ ok: false, error: 'Unknown source' }), { headers: cors, status: 400 });
             return new Response(JSON.stringify({ ok: true, src, ...out }), { headers: cors });
@@ -251,6 +253,35 @@ async function eadhyayan(q, f, ctx) {
 }
 
 
+/* ---------- Virtual Labs (Ministry of Education, NMEICT): all labs from the subject-area pages, searched by name and subject ---------- */
+const VLAB_AREAS = ['electronics-and-communications', 'computer-science-and-engineering', 'electrical-engineering', 'mechanical-engineering', 'chemical-engineering',
+    'biotechnology-and-biomedical-engineering', 'civil-engineering', 'physical-sciences', 'chemical-sciences', 'design-engineering-and-interdisciplinary', 'mathematics'];
+async function vlabList(ctx) {
+    return cached('vlab-v1', 86400, ctx, async () => {
+        const out = new Map();
+        const pages = await Promise.all(VLAB_AREAS.map((a) => get('https://www.vlab.co.in/broad-area-' + a, 20000).then((h) => [a, h]).catch(() => [a, ''])));
+        for (const [a, html] of pages) {
+            const area = text((html.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i) || [])[1]) || a.replace(/-/g, ' ');
+            const cards = [...html.matchAll(/<a[^>]+href="([^"]+)"[^>]*>\s*<h4[^>]*>([\s\S]*?)<\/h4>\s*<\/a>/gi)];
+            for (let i = 0; i < cards.length; i++) {
+                const url = abs('https://www.vlab.co.in/', cards[i][1]), name = text(cards[i][2]);
+                if (!/vlabs?\.(ac|co)\.in/i.test(url) || /^(IIT|IIIT|NIT|AMRITA|DAYALBAGH|COEP)\b/i.test(name) || out.has(url)) continue;
+                /* The institute is the next heading that holds a link. */
+                const after = html.slice(cards[i].index + cards[i][0].length, cards[i].index + cards[i][0].length + 3000);
+                const inst = text((after.match(/<h4[^>]*>\s*<a[^>]*>([\s\S]*?)<\/a>\s*<\/h4>/i) || [])[1]);
+                out.set(url, [name, url, inst, area]);
+            }
+        }
+        return [...out.values()];
+    });
+}
+async function vlab(q, f, ctx) {
+    const labs = await vlabList(ctx), words = wordsOf(q);
+    const items = labs.filter(([n, , i, a]) => matches(n + ' ' + a, words) && hasSubject(f.subject, n, a))
+        .map(([n, url, i, a]) => ({ title: n, url, year: null, by: i ? i.replace(/\b\w+/g, (w) => w.length > 4 ? w[0] + w.slice(1).toLowerCase() : w) : 'Virtual Labs', note: 'Virtual lab', subject: a }));
+    return { total: items.length, items: items.slice(f.start, f.start + ROWS), page: 'https://www.vlab.co.in/', more: f.start + ROWS < items.length };
+}
+
 /* ---------- Sources the library adds in the Admin Portal (content.json → oer.sources) ---------- */
 async function siteSources(ctx) {
     return cached('site-sources-v1', 300, ctx, async () => {
@@ -279,11 +310,9 @@ async function custom(id, q, f, ctx) {
 async function status(ctx) {
     const f = { from: 0, to: 0, newest: false, start: 0, levels: [], lang: '' }, q = 'library';
     const tests = [
-        ['SWAYAM', () => swayam(q, f, 'swayam', ctx)], ['NPTEL', () => nptel(q, f, ctx)], ['NDLI', () => ndli('he', q, f, '')],
-        ['NDLI exam papers', () => ndli('cd', 'reasoning', f, '')], ['e-PG Pathshala (via NDLI)', () => ndli('he', q, f, 'inflibnet_epgp')], ['CEC (via NDLI)', () => ndli('he', q, f, 'cec')],
-        ['e-Adhyayan', () => eadhyayanCount()], ['eGyanKosh', () => dspace(DSPACE.egyankosh, q, f)], ['Shodhganga', () => dspace(DSPACE.shodhganga, q, f)],
-        ['Shodhgangotri', () => dspace(DSPACE.shodhgangotri, q, f)],
-        ['SWAYAM Plus (website)', () => ping('https://swayamplus.education.gov.in/')], ['e-Pathya (website)', () => ping('https://epgp.inflibnet.ac.in/')]
+        ['SWAYAM', () => swayam(q, f, 'swayam', ctx)], ['NPTEL', () => nptel(q, f, ctx)], ['SWAYAM Prabha (via NDLI)', () => ndli('he', q, f, 'swayamprabha')],
+        ['NDLI', () => ndli('he', q, f, '')], ['NDLI exam papers', () => ndli('cd', 'reasoning', f, '')], ['e-PG Pathshala (via NDLI)', () => ndli('he', q, f, 'inflibnet_epgp')],
+        ['e-Adhyayan', () => eadhyayanCount()], ['Virtual Labs', () => vlabCount()], ['Shodhganga', () => dspace(DSPACE.shodhganga, q, f)], ['Shodhgangotri', () => dspace(DSPACE.shodhgangotri, q, f)]
     ];
     let extra = [];
     try { extra = (await siteSources(ctx)).map((x, i) => [x.name + ' (added)', () => (/\{q\}/.test(x.search) ? custom(i, q, f, ctx) : ping(x.home))]); } catch (e) {}
@@ -298,6 +327,10 @@ async function status(ctx) {
     return { ok: true, checkedAt: new Date().toISOString(), word: q, results };
 }
 /* Quick test for e-Adhyayan: read its subject list and add up the books (a full read needs too many requests for one check). */
+async function vlabCount() {
+    const html = await get('https://www.vlab.co.in/broad-area-physical-sciences', 15000);
+    return { total: [...html.matchAll(/vlabs\.ac\.in[^"]*"[^>]*>\s*<h4/gi)].length };
+}
 async function eadhyayanCount() {
     const home = await get('https://ebooks.inflibnet.ac.in/eadhyayan/', 15000);
     const total = [...home.matchAll(/\/eadhyayan\/site\/genre\?id=[^"]+"[^>]*>[^<(]*\((\d+)\)/gi)].reduce((n, m) => n + +m[1], 0);

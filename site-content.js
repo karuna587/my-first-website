@@ -550,7 +550,7 @@
             go.type = 'submit';
             form.append(input, go);
             const note = el('p', 'oer-note');
-            note.append(el('strong', '', 'Government and INFLIBNET sources only: '), 'SWAYAM, SWAYAM Plus, NPTEL, e-PG Pathshala, e-Adhyayan, e-Pathya, CEC, eGyanKosh, NDLI, Shodhganga and Shodhgangotri. Use the filters on the left; results open on each source\u2019s own website. Check the terms of use there and give credit to the author.');
+            note.append(el('strong', '', 'Ministry of Education (Higher Education) schemes only: '), 'SWAYAM, SWAYAM Prabha, NPTEL, NDLI, e-PG Pathshala (with e-Adhyayan), Shodhganga (with Shodhgangotri) and Virtual Labs. Use the filters on the left; results open on each source\u2019s own website. Check the terms of use there and give credit to the author.');
             body.append(form, note);
             card.append(body);
             const results = el('div', 'oer-results');

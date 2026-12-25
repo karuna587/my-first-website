@@ -31,7 +31,8 @@
         ['video', 'Video lectures'],
         ['book', 'e-Books & study material'],
         ['paper', 'Question papers'],
-        ['thesis', 'Theses & synopses']
+        ['thesis', 'Theses & synopses'],
+        ['lab', 'Virtual labs & experiments']
     ];
     const LANGS = [['', 'Any language'], ['eng', 'English'], ['hin', 'Hindi'], ['tam', 'Tamil']];
 
@@ -39,22 +40,18 @@
     const SOURCES = [
         { id: 'swayam', name: 'SWAYAM', home: 'https://swayam.gov.in/', by: 'Ministry of Education, Government of India',
           about: 'India’s national MOOC platform: free undergraduate and postgraduate courses across engineering, sciences, humanities, management and law.' },
-        { id: 'swayamplus', name: 'SWAYAM Plus', home: 'https://swayamplus.education.gov.in/', by: 'Ministry of Education, Government of India',
-          about: 'Companion to SWAYAM with industry-aligned employability and skill programmes.' },
         { id: 'nptel', name: 'NPTEL', home: 'https://nptel.ac.in/', by: 'IITs and IISc',
           about: 'Open video lectures, transcripts and problem sets, mainly for engineering, technology and core sciences.' },
+        { id: 'swayamprabha', name: 'SWAYAM Prabha', home: 'https://www.swayamprabha.gov.in/', by: 'Ministry of Education, Government of India',
+          about: 'Educational TV channels (DTH) with lectures for school, UG, PG and exam preparation; searched through NDLI.' },
         { id: 'epgp', name: 'e-PG Pathshala', home: 'https://epgp.inflibnet.ac.in/', by: 'INFLIBNET Centre for UGC',
           about: 'Peer-reviewed, curriculum-based e-text modules and video lectures in 70+ postgraduate subjects.' },
         { id: 'eadhyayan', name: 'e-Adhyayan', home: 'https://epgp.inflibnet.ac.in/', by: 'INFLIBNET Centre',
           about: 'Companion to e-PG Pathshala with 700+ open-access postgraduate e-books.' },
-        { id: 'epathya', name: 'e-Pathya', home: 'https://epgp.inflibnet.ac.in/', by: 'INFLIBNET Centre',
-          about: 'Companion to e-PG Pathshala with offline, downloadable course packages.' },
-        { id: 'cec', name: 'CEC', full: 'Consortium for Educational Communication', home: 'https://cec.nic.in/', by: 'UGC inter-university centre',
-          about: 'Open undergraduate e-content and video lectures across arts, humanities, social sciences and natural sciences.' },
-        { id: 'egyankosh', name: 'eGyanKosh', home: 'https://egyankosh.ac.in/', by: 'IGNOU',
-          about: 'IGNOU’s national digital repository of self-learning print modules and video programmes for open and distance learning.' },
         { id: 'ndli', name: 'NDLI', full: 'National Digital Library of India', home: 'https://www.ndl.gov.in/', by: 'IIT Kharagpur for the Ministry of Education',
           about: 'Single-window library of open academic books, articles, lecture notes, question papers and exam material from Indian and global institutions.' },
+        { id: 'vlab', name: 'Virtual Labs', home: 'https://www.vlab.co.in/', by: 'Ministry of Education (NMEICT), IIT Delhi and partner institutes',
+          about: 'Online simulation labs and experiments in science and engineering.' },
         { id: 'shodhganga', name: 'Shodhganga', home: 'https://shodhganga.inflibnet.ac.in/', by: 'INFLIBNET Centre',
           about: 'Full-text PhD theses and dissertations from Indian universities.' },
         { id: 'shodhgangotri', name: 'Shodhgangotri', home: 'https://shodhgangotri.inflibnet.ac.in/', by: 'INFLIBNET Centre',
@@ -101,27 +98,21 @@
         { src: 'swayam', hs: 'swayam', title: 'SWAYAM courses', levels: ['ug', 'pg'], kinds: ['course', 'video'],
           uses: [], url: (w) => 'https://swayam.gov.in/courses?search=' + enc(w),
           what: 'Free MOOCs from universities, UGC, CEC, IGNOU, NPTEL and other national coordinators.' },
-        { src: 'swayamplus', title: 'SWAYAM Plus programmes', levels: ['ug', 'pg', 'exam'], kinds: ['course'],
-          uses: [], url: () => 'https://swayamplus.education.gov.in/', browse: true,
-          what: 'Skill and employability courses. This site has no search address, so it opens on its home page – use its own search box there.' },
         { src: 'nptel', hs: 'nptel', title: 'NPTEL courses & video lectures', levels: ['ug', 'pg'], kinds: ['course', 'video'],
           uses: [], url: (w) => 'https://nptel.ac.in/courses#q=' + enc(w),
           what: 'IIT and IISc courses with videos, transcripts and assignments. Use the UG / PG filter on the NPTEL page.' },
+        { src: 'swayamprabha', hs: 'swayamprabha', title: 'SWAYAM Prabha video lectures', levels: ['ug', 'pg', 'exam'], kinds: ['video'],
+          uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'swayamprabha'), via: 'NDLI',
+          what: 'Lectures from the SWAYAM Prabha TV channels, searched through NDLI.' },
         { src: 'epgp', hs: 'epgp', title: 'e-PG Pathshala modules', levels: ['pg', 'ug'], kinds: ['module', 'video'],
           uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'inflibnet_epgp'), via: 'NDLI',
           what: 'e-PG Pathshala modules, searched through NDLI (NDLI lists every e-PG Pathshala module and links back to it).' },
         { src: 'eadhyayan', hs: 'eadhyayan', title: 'e-Adhyayan e-books', levels: ['pg', 'ug'], kinds: ['book'],
           uses: [], url: () => 'https://epgp.inflibnet.ac.in/', browse: true,
           what: 'Postgraduate e-books made from e-PG Pathshala. Opens on the e-PG Pathshala portal – choose e-Adhyayan there.' },
-        { src: 'epathya', title: 'e-Pathya offline course packages', levels: ['pg'], kinds: ['module'],
-          uses: [], url: () => 'https://epgp.inflibnet.ac.in/', browse: true,
-          what: 'Downloadable course packages for offline study. Opens on the e-PG Pathshala portal – choose e-Pathya there.' },
-        { src: 'cec', hs: 'cec', title: 'CEC e-content & video lectures', levels: ['ug', 'pg'], kinds: ['video', 'module', 'course'],
-          uses: ['level', 'language'], url: (w, f) => ndliHe(w, f, 'cec'), via: 'NDLI',
-          what: 'CEC (UGC) video lectures and e-content, searched through NDLI, which lists CEC material and links back to it.' },
-        { src: 'egyankosh', hs: 'egyankosh', title: 'eGyanKosh (IGNOU) study material', levels: ['ug', 'pg', 'exam'], kinds: ['book', 'module', 'video'],
-          uses: ['year', 'newest'], url: (w, f) => dspace('https://egyankosh.ac.in/', w, f),
-          what: 'IGNOU self-learning material (units and blocks) and video programmes.' },
+        { src: 'vlab', hs: 'vlab', title: 'Virtual Labs', levels: ['ug', 'pg'], kinds: ['lab'],
+          uses: [], url: () => 'https://www.vlab.co.in/', browse: true,
+          what: 'Simulation labs in science and engineering from IITs and partner institutes.' },
         { src: 'shodhganga', hs: 'shodhganga', title: 'Shodhganga theses', levels: ['research'], kinds: ['thesis'],
           uses: ['year', 'newest'], url: (w, f) => dspace('https://shodhganga.inflibnet.ac.in/', w, f),
           what: 'Full-text PhD theses from Indian universities.' },
@@ -394,7 +385,7 @@
             lines.textContent = total.toLocaleString('en-IN') + ' results found in ' + ok + ' of ' + feeds.length + ' sources · showing ' + items.length + (busy ? ' · more loading…' : '');
             const failed = feeds.filter((d) => d.error).map((d) => SOURCE[d.card.src].name);
             failNote.hidden = !failed.length;
-            failNote.textContent = 'Could not read now: ' + [...new Set(failed)].join(', ') + ' – use “Search directly on each source” below for these.';
+            failNote.textContent = 'Could not read now: ' + [...new Set(failed)].join(', ') + ' – please try again later.';
             empty.hidden = busy || items.length > 0;
             moreBtn.hidden = busy || !feeds.some((d) => d.more);
             moreBtn.disabled = busy;
@@ -554,13 +545,11 @@
         else if (state.helper && cards.some((c) => c.hs)) {
             mh.lastChild.textContent = 'One list from all ' + cards.filter((c) => c.hs).length + ' matching sources, best matches first. Titles open on the source’s own website.';
             main.append(combined(cards, words, f, mh));
-            main.append(directLinks(cards, words, f));
         } else {
             const ul = el('ul', 'oer-list');
             cards.forEach((c) => ul.append(cardItem(c, words, f)));
             main.append(ul);
         }
-        main.append(contributors());
         layout.append(nav, main);
         box.replaceChildren(layout);
     }
