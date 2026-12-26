@@ -224,9 +224,7 @@
         SUBJECTS = String((settings && settings.subjects) || DEFAULT_SUBJECTS).split(',').map((t) => t.trim()).filter(Boolean);
     }
     function subjectGroup(f, onChange) {
-        const box = el('details', 'oer-fgroup oer-fsubject');
-        box.open = true;
-        box.append(el('summary', 'oer-fhead', 'Subject'));
+        const box = groupBox('oer-fgroup oer-fsubject', 'Subject');
         const ul = el('ul', 'oer-flist oer-subjects');
         [''].concat(SUBJECTS).forEach((sub) => {
             const li = el('li'), lab = el('label', 'oer-fopt'), input = el('input');
@@ -243,10 +241,20 @@
         return box;
     }
 
+    /* Filter groups start closed; a group the user opens stays open while they use it. */
+    const openGroups = new Set();
+    function groupBox(cls, title) {
+        const box = el('details', cls);
+        box.open = openGroups.has(title);
+        box.addEventListener('toggle', () => { if (box.open) openGroups.add(title); else openGroups.delete(title); });
+        box.append(el('summary', 'oer-fhead', title));
+        return box;
+    }
+
     /* Choice from the home-page search box ("type" in the address). */
     function preset(type) {
         const t = String(type || '').toLowerCase();
-        const f = { sources: [], levels: [], kinds: [], from: 0, to: 0, lang: '', newest: false, subject: '', region: (state && state.f && state.f.region) || 'india' };
+        const f = { sources: [], levels: [], kinds: [], from: 0, to: 0, lang: '', newest: true, subject: '', region: (state && state.f && state.f.region) || 'india' };
         if (/ug|pg|course/.test(t)) f.levels = ['ug', 'pg'];
         else if (/competitive|entrance|exam/.test(t)) f.levels = ['exam', 'entrance'];
         else if (/thes|research/.test(t)) f.levels = ['research'];
@@ -288,9 +296,7 @@
     }
 
     function checkGroup(title, items, list, counts, onChange, open) {
-        const box = el('details', 'oer-fgroup');
-        box.open = open !== false;
-        box.append(el('summary', 'oer-fhead', title));
+        const box = groupBox('oer-fgroup', title);
         const ul = el('ul', 'oer-flist');
         items.forEach(([value, label]) => {
             const li = el('li'), lab = el('label', 'oer-fopt'), input = el('input');
@@ -313,10 +319,7 @@
     }
 
     function yearGroup(f, onChange) {
-        const box = el('details', 'oer-fgroup');
-        
-        box.open = !!(f.from || f.to || f.newest);
-        box.append(el('summary', 'oer-fhead', 'Year (how recent)'));
+        const box = groupBox('oer-fgroup', 'Year');
         const row = el('div', 'oer-years');
         const make = (label, key) => {
             const lab = el('label', 'oer-year'), input = el('input');
@@ -343,19 +346,12 @@
             b.addEventListener('click', () => { f.from = n ? THIS_YEAR - n + 1 : 0; f.to = n ? THIS_YEAR : 0; onChange(); });
             quick.append(b);
         });
-        const newest = el('label', 'oer-fopt'), ni = el('input');
-        ni.type = 'checkbox';
-        ni.checked = f.newest;
-        ni.addEventListener('change', () => { f.newest = ni.checked; onChange(); });
-        newest.append(ni, el('span', 'oer-fname', 'Newest first'));
-        box.append(row, quick, newest, el('p', 'oer-fhelp', 'Only results with a year inside your range are shown. Sources that give no year (such as NPTEL, Virtual Labs, Project Madurai and OpenStax) are left out while a year is set.'));
+        box.append(row, quick);
         return box;
     }
 
     function langGroup(f, onChange) {
-        const box = el('details', 'oer-fgroup');
-        box.open = !!f.lang;
-        box.append(el('summary', 'oer-fhead', 'Language'));
+        const box = groupBox('oer-fgroup', 'Language');
         const sel = el('select', 'oer-lang');
         sel.setAttribute('aria-label', 'Language');
         LANGS.forEach(([v, label]) => { const o = el('option', '', label); o.value = v; o.selected = f.lang === v; sel.append(o); });
@@ -480,11 +476,14 @@
         const bySource = el('details', 'oer-bysource'), bySum = el('summary', '', 'See results by source');
         bySource.append(bySum, chipsBar);
         bySource.hidden = true;
-        wrap.append(prog, lines, bySource, failNote, empty, list, showBtn, weakNote, moreBtn);
+        const pager = el('nav', 'oer-pager');
+        pager.setAttribute('aria-label', 'Result pages');
+        pager.hidden = true;
+        wrap.append(prog, lines, bySource, failNote, empty, list, pager, weakNote);
         const items = [], seen = new Set(), byKey = new Map();
         const STEP = 50;
-        let lastRound = [], picked = '', logged = false, limit = STEP, showWeak = false, inView = 0, leftHere = 0;
-        showBtn.addEventListener('click', () => { limit += STEP; drawList(); drawStatus(lastRound); });
+        let lastRound = [], picked = '', logged = false, page = 1, pages = 1, showWeak = false, inView = 0, fetching = false;
+        const goTo = (n) => { page = n; drawList(); drawStatus(lastRound); try { wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} };
         const strict = !!(f.from || f.to || f.kinds.length);   /* filters checked on each result here */
         const kept = {};                                       /* results kept per source after those checks */
         const keyOf = (d) => cardKey(d.card);
@@ -492,22 +491,55 @@
         function drawList() {
             const mine = items.filter((x) => !picked || cardKey(x.card) === picked);
             const pool = mine.filter((x) => showWeak || !x.weak);
-            const sorted = pool.sort((x, y) => (f.newest ? ((y.year || 0) - (x.year || 0)) : 0) || (x.weak - y.weak) || (y.s - x.s));
-            const show = sorted.slice(0, limit);
-            list.replaceChildren(...show.map(allItem));
+            /* Recent first: newest year at the top; items with no year after them; then the best match. */
+            const sorted = pool.sort((x, y) => (x.weak - y.weak) || ((y.year || 0) - (x.year || 0)) || (y.s - x.s));
             inView = pool.length;
-            leftHere = pool.length - show.length;
-            showBtn.hidden = leftHere <= 0;
-            showBtn.textContent = 'Show ' + Math.min(STEP, leftHere) + ' more results (' + leftHere + ' left)';
+            pages = Math.max(1, Math.ceil(pool.length / STEP));
+            if (page > pages) page = pages;
+            list.replaceChildren(...sorted.slice((page - 1) * STEP, page * STEP).map(allItem));
+            drawPager();
             const weakN = mine.filter((x) => x.weak).length;
-            weakNote.hidden = !weakN || leftHere > 0;
+            weakNote.hidden = !weakN || page < pages;
             weakNote.replaceChildren();
             if (weakN) {
                 const b = el('button', 'oer-link', showWeak ? 'Hide them again' : 'Show them');
                 b.type = 'button';
-                b.addEventListener('click', () => { showWeak = !showWeak; limit = Math.max(limit, STEP); drawList(); facets(); drawStatus(lastRound); });
+                b.addEventListener('click', () => { showWeak = !showWeak; drawList(); facets(); drawStatus(lastRound); });
                 weakNote.append(showWeak ? weakN + ' weaker matches are shown at the end (your search words are not in their titles). ' : weakN + ' weaker matches are hidden (your search words are not in their titles). ', b);
             }
+        }
+        /* Page numbers: 50 results on each page. "Next" on the last page fetches more from the sources. */
+        function drawPager() {
+            const canFetch = feeds.some((d) => d.more);
+            pager.replaceChildren();
+            pager.hidden = !inView || (pages <= 1 && !canFetch);
+            if (pager.hidden) return;
+            const btn = (label, n, opts = {}) => {
+                const b = el('button', 'oer-pg' + (opts.cur ? ' oer-pg-cur' : ''), label);
+                b.type = 'button';
+                if (opts.cur) b.setAttribute('aria-current', 'page');
+                if (opts.aria) b.setAttribute('aria-label', opts.aria);
+                b.disabled = !!opts.off;
+                b.addEventListener('click', () => opts.fetch ? fetchMore() : goTo(n));
+                return b;
+            };
+            pager.append(btn('‹ Previous', page - 1, { off: page === 1, aria: 'Previous page' }));
+            const nums = new Set([1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages));
+            let last = 0;
+            [...nums].sort((a, b) => a - b).forEach((n) => {
+                if (n - last > 1) pager.append(el('span', 'oer-pg-gap', '…'));
+                pager.append(btn(String(n), n, { cur: n === page, aria: 'Page ' + n }));
+                last = n;
+            });
+            if (page < pages) pager.append(btn('Next ›', page + 1, { aria: 'Next page' }));
+            else if (canFetch) pager.append(btn(fetching ? 'Loading…' : 'Next ›', 0, { fetch: true, off: fetching, aria: 'Load the next page' }));
+        }
+        function fetchMore() {
+            if (fetching) return;
+            fetching = true;
+            const want = page + 1;
+            drawPager();
+            round(() => { fetching = false; goTo(Math.min(want, Math.max(1, Math.ceil(items.filter((x) => (!picked || cardKey(x.card) === picked) && (showWeak || !x.weak)).length / STEP)))); });
         }
         function drawChips() {
             const have = feeds.filter((d) => d.done && !d.error && d.total > 0);
@@ -516,7 +548,7 @@
                 b.type = 'button';
                 b.append(el('span', 'oer-cat-n', n));
                 b.setAttribute('aria-pressed', String(picked === key));
-                b.addEventListener('click', () => { picked = key; limit = STEP; drawChips(); drawList(); drawStatus(lastRound); });
+                b.addEventListener('click', () => { picked = key; page = 1; drawChips(); drawList(); drawStatus(lastRound); });
                 return b;
             };
             const shownHave = strict ? have.filter((d) => kept[keyOf(d)]) : have;
@@ -575,22 +607,22 @@
             waiting.textContent = pending.length ? 'Still loading: ' + [...new Set(pending)].join(', ') : '';
             const total = feeds.reduce((n, d) => n + (d.total || 0), 0), ok = feeds.filter((d) => d.done && !d.error).length;
             lines.hidden = !items.length && busy;
-            const showing = Math.min(limit, inView);
-            lines.textContent = (showing ? 'Showing the best ' + showing + ' results' + (strict ? ' that match your filters' : '') : '') + (busy ? (showing ? ' · ' : '') + 'more loading…' : '');
+            const found = strict || picked ? inView : Math.max(total, inView);
+            lines.textContent = (inView ? (strict ? found.toLocaleString('en-IN') + ' results match your filters' : 'About ' + found.toLocaleString('en-IN') + ' results found')
+                + ' · page ' + page + ' of ' + pages + ' (50 per page) · recent first' : '') + (busy ? (inView ? ' · ' : '') + 'more loading…' : '');
             const failed = feeds.filter((d) => d.error).map((d) => SOURCE[d.card.src].name);
             failNote.hidden = !failed.length;
             failNote.textContent = 'Could not read now: ' + [...new Set(failed)].join(', ') + ' – please try again later.';
             empty.hidden = busy || items.length > 0;
-            moreBtn.hidden = busy || leftHere > 0 || !feeds.some((d) => d.more);
-            moreBtn.disabled = busy;
-            moreBtn.textContent = 'Get more results from the sources';
+            if (!busy) drawPager();
             head.querySelector('.oer-sub') && (head.querySelector('.oer-sub').textContent = busy
                 ? 'Searching all matching sources… results appear as each source answers.'
-                : 'One list from all matching sources, best matches first. Titles open on the source’s own website.');
+                : 'One list from all matching sources, newest first. Titles open on the source’s own website.');
         }
-        function round() {
+        function round(after) {
             const todo = feeds.filter((d) => d.start === 0 && !d.done || d.more);
             todo.forEach((d) => { d.done = false; });
+            lastRound = todo;
             drawStatus(todo);
             todo.forEach((d) => loadHits(helperUrl(d.card, words, f, d.start, d.next)).then((r) => {
                 if (!r || !r.ok) { d.error = (r && r.error) || 'error'; d.more = false; }
@@ -633,6 +665,7 @@
                 drawChips();
                 drawStatus(todo);
                 if (feeds.every((x) => x.done)) facets();
+                if (after && todo.every((x) => x.done)) { const go = after; after = null; go(); }
                 if (!logged && feeds.every((x) => x.done)) {
                     logged = true;
                     const total = feeds.reduce((n, x) => n + (x.total || 0), 0);
@@ -647,7 +680,6 @@
                 }
             }));
         }
-        moreBtn.addEventListener('click', () => { moreBtn.disabled = true; moreBtn.textContent = 'Loading…'; limit += STEP; round(); });
         round();
         return wrap;
     }
@@ -801,7 +833,7 @@
         if (parts.length) main.append(el('p', 'oer-fhelp oer-left', 'Left out because of your filters: ' + parts.join('; ') + '.'));
         if (!cards.length) main.append(el('p', 'oer-none oer-empty', 'No source matches these filters. Remove a filter or press “Clear all”.'));
         else if (state.helper && cards.some((c) => c.hs)) {
-            mh.lastChild.textContent = 'One list from all ' + cards.filter((c) => c.hs).length + ' matching sources, best matches first. Titles open on the source’s own website.';
+            mh.lastChild.textContent = 'One list from all ' + cards.filter((c) => c.hs).length + ' matching sources, newest first. Titles open on the source’s own website.';
             main.append(combined(cards, words, f, mh));
         } else {
             const ul = el('ul', 'oer-list');

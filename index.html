@@ -1235,6 +1235,13 @@
         .oer-bysource summary::before { content: '\25B8  '; }
         .oer-bysource[open] summary::before { content: '\25BE  '; }
         .oer-bysource summary:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        .oer-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem; margin: 1.2rem 0 0.4rem; }
+        .oer-pg { min-width: 2.3rem; padding: 0.4rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--primary-blue); cursor: pointer; }
+        .oer-pg:hover:not(:disabled) { border-color: var(--primary-blue); }
+        .oer-pg:disabled { opacity: 0.45; cursor: default; }
+        .oer-pg-cur { background: var(--primary-blue); border-color: var(--primary-blue); color: #fff; }
+        .oer-pg:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        .oer-pg-gap { padding: 0 0.2rem; color: #64748b; }
         .oer-cats { display: flex; flex-wrap: wrap; gap: 0.45rem; padding: 0.8rem 0 0.2rem; }
         .oer-cat { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 20px; background: #ffffff; font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--text-dark); cursor: pointer; }
         .oer-cat:hover { border-color: var(--primary-blue); }
@@ -1850,7 +1857,7 @@
     <!-- Library Catalog search (books from the library's SOUL Excel file, in catalog.json) -->
     <script src="catalog.js?v=6"></script>
     <!-- OER search (free, openly licensed books, articles, videos, images and courses) -->
-    <script src="oer.js?v=23"></script>
+    <script src="oer.js?v=24"></script>
     <!-- JavaScript Interactions -->
     <script>
         const searchConfig = {
@@ -2131,7 +2138,7 @@ html[data-theme="night"] .oer-progress{background:#121212;border-color:#444;colo
 html[data-theme="night"] .oer-subj{background:#1f1f1f;color:#86efac;border:1px solid #444}
 html[data-theme="night"] .oer-also a{color:#f5c542}html[data-theme="night"] .oer-didyou{background:#1f1f1f;color:#fde68a;border:1px solid #444}
 html[data-theme="night"] .oer-open.oer-here{background:#f5c542;color:#241a00;border-color:#f5c542}
-html[data-theme="night"] .oer-moresites{background:#121212;border-color:#444}html[data-theme="night"] .oer-moresites summary,html[data-theme="night"] .oer-mlist a{color:#f5c542}html[data-theme="night"] .oer-info{background:#121212;border-color:#555;color:#f5c542}html[data-theme="night"] .oer-details{background:#1b1b1b;color:#e5e5e5;border-color:#f5c542}html[data-theme="night"] .oer-details a,html[data-theme="night"] .oer-link{color:#f5c542}html[data-theme="night"] .oer-line,html[data-theme="night"] .oer-weak{color:#bdbdbd}html[data-theme="night"] .oer-bysource summary{color:#f5c542}html[data-theme="night"] .oer-cat{background:#121212;border-color:#555;color:#f2f2f2}html[data-theme="night"] .oer-cat[aria-pressed="true"]{background:#f5c542;border-color:#f5c542;color:#241a00}html[data-theme="night"] .oer-kind-2{background:#1b1b1b;color:#d0d0d0}
+html[data-theme="night"] .oer-moresites{background:#121212;border-color:#444}html[data-theme="night"] .oer-moresites summary,html[data-theme="night"] .oer-mlist a{color:#f5c542}html[data-theme="night"] .oer-info{background:#121212;border-color:#555;color:#f5c542}html[data-theme="night"] .oer-details{background:#1b1b1b;color:#e5e5e5;border-color:#f5c542}html[data-theme="night"] .oer-details a,html[data-theme="night"] .oer-link{color:#f5c542}html[data-theme="night"] .oer-line,html[data-theme="night"] .oer-weak{color:#bdbdbd}html[data-theme="night"] .oer-bysource summary{color:#f5c542}html[data-theme="night"] .oer-pg{background:#121212;border-color:#555;color:#f5c542}html[data-theme="night"] .oer-pg-cur{background:#f5c542;border-color:#f5c542;color:#241a00}html[data-theme="night"] .oer-cat{background:#121212;border-color:#555;color:#f2f2f2}html[data-theme="night"] .oer-cat[aria-pressed="true"]{background:#f5c542;border-color:#f5c542;color:#241a00}html[data-theme="night"] .oer-kind-2{background:#1b1b1b;color:#d0d0d0}
 html[data-theme="night"] .oer-note{background:#0f2e1b;border-color:#166534;color:#bbf7d0}html[data-theme="night"] .oer-home,html[data-theme="night"] .oer-head,html[data-theme="night"] .oer-title,html[data-theme="night"] .oer-sites h3,html[data-theme="night"] .oer-chip,html[data-theme="night"] .oer-more,html[data-theme="night"] .oer-open,html[data-theme="night"] .oer-nav-btn.on{color:#f5c542}html[data-theme="night"] .oer-nav,html[data-theme="night"] .oer-main{background:#121212;border-color:#2b2b2b}html[data-theme="night"] .oer-nav-btn{color:#f2f2f2}html[data-theme="night"] .oer-nav-btn:hover{background:#1b1b1b}html[data-theme="night"] .oer-nav-btn.on{background:#262626;border-color:#f5c542}html[data-theme="night"] .oer-count{background:#000;border-color:#555;color:#d0d0d0}html[data-theme="night"] .oer-main-head,html[data-theme="night"] .oer-item{border-color:#2b2b2b}html[data-theme="night"] .oer-by,html[data-theme="night"] .oer-about,html[data-theme="night"] .oer-src,html[data-theme="night"] .oer-wait,html[data-theme="night"] .oer-none,html[data-theme="night"] .oer-sub,html[data-theme="night"] .oer-nav-head{color:#d0d0d0}html[data-theme="night"] .oer-empty{color:#fdba74}html[data-theme="night"] .oer-kind{background:#262626;color:#f2f2f2}html[data-theme="night"] .oer-lic{background:#0f2e1b;color:#86efac}html[data-theme="night"] .oer-sites{background:#0a0a0a;border-color:#2b2b2b}html[data-theme="night"] .oer-chip,html[data-theme="night"] .oer-more,html[data-theme="night"] .oer-open{background:#121212;border-color:#555}html[data-theme="night"] .oer-open:hover{background:#f5c542;color:#241a00}html[data-theme="night"] .oer-thumb{background:#262626}html[data-theme="night"] .oer-bar{background:#0a0a0a;border-color:#2b2b2b;color:#f5c542}html[data-theme="night"] .oer-back{background:#121212;color:#f5c542;border-color:#555}html[data-theme="night"] .oer-back:hover{background:#1b1b1b}
 html[data-theme="blue"] .oer-bar{background:#eaf1f7;border:0;box-shadow:inset 0 -3px #d97706}
 /* ---- University Blue ---- */
