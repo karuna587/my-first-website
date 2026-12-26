@@ -32,7 +32,10 @@
         ['book', 'e-Books & study material'],
         ['paper', 'Question papers'],
         ['thesis', 'Theses & synopses'],
-        ['lab', 'Virtual labs & experiments']
+        ['lab', 'Virtual labs & experiments'],
+        ['article', 'Research articles & reports'],
+        ['docs', 'Laws, debates & official records'],
+        ['heritage', 'Rare books, maps & archives']
     ];
     const LANGS = [['', 'Any language'], ['eng', 'English'], ['hin', 'Hindi'], ['tam', 'Tamil']];
 
@@ -55,9 +58,64 @@
         { id: 'shodhganga', name: 'Shodhganga', home: 'https://shodhganga.inflibnet.ac.in/', by: 'INFLIBNET Centre',
           about: 'Full-text PhD theses and dissertations from Indian universities.' },
         { id: 'shodhgangotri', name: 'Shodhgangotri', home: 'https://shodhgangotri.inflibnet.ac.in/', by: 'INFLIBNET Centre',
-          about: 'Approved PhD research synopses (research in progress) from Indian universities.' }
+          about: 'Approved PhD research synopses (research in progress) from Indian universities.' },
+        /* More free sources for university users */
+        { id: 'egyankosh', name: 'eGyanKosh', home: 'https://egyankosh.ac.in/', by: 'IGNOU', about: 'IGNOU study material, e-books and video lectures.' },
+        { id: 'cec', name: 'CEC', full: 'Consortium for Educational Communication', home: 'https://cec.nic.in/cec/', by: 'CEC (UGC Inter-University Centre)', about: 'e-Content modules and video lectures for undergraduate subjects; searched through NDLI.' },
+        { id: 'eparlib', name: 'Parliament Digital Library', home: 'https://eparlib.sansad.in/', by: 'Lok Sabha Secretariat', about: 'Lok Sabha debates, committee reports and budget speeches.' },
+        { id: 'indiacode', name: 'India Code', home: 'https://www.indiacode.nic.in/', by: 'Legislative Department, Ministry of Law and Justice', about: 'Central and state Acts.' },
+        { id: 'nopr', name: 'NOPR', full: 'NIScPR Online Periodicals Repository', home: 'https://nopr.niscpr.res.in/', by: 'CSIR-NIScPR', about: 'Open-access Indian science journal articles.' },
+        { id: 'krishikosh', name: 'Krishikosh', home: 'https://krishikosh.egranth.ac.in/', by: 'ICAR', about: 'Agriculture theses, old books and reports.' },
+        { id: 'madurai', name: 'Project Madurai', home: 'https://www.projectmadurai.org/', by: 'Project Madurai volunteers', about: 'Free e-texts of Tamil literary classics. Search in Tamil or English.' },
+        { id: 'noolaham', name: 'Noolaham', full: 'Noolaham Digital Library', home: 'https://noolaham.org/', by: 'Noolaham Foundation', about: 'Tamil books, periodicals and documents from Sri Lanka.' },
+        { id: 'openstax', name: 'OpenStax', home: 'https://openstax.org/', by: 'Rice University', about: 'Free peer-reviewed textbooks.' },
+        { id: 'arxiv', name: 'arXiv', home: 'https://arxiv.org/', by: 'Cornell University', about: 'Research papers in physics, mathematics, computer science, statistics and economics.' },
+        { id: 'pmc', name: 'PubMed Central', home: 'https://pmc.ncbi.nlm.nih.gov/', by: 'US National Library of Medicine', about: 'Full-text biomedical and life-science articles.' },
+        { id: 'ncbibooks', name: 'NCBI Bookshelf', home: 'https://www.ncbi.nlm.nih.gov/books/', by: 'US National Library of Medicine', about: 'Free medical and science books.' },
+        { id: 'eric', name: 'ERIC', home: 'https://eric.ed.gov/', by: 'US Department of Education', about: 'Education research papers.' },
+        { id: 'ntrs', name: 'NASA Technical Reports', home: 'https://ntrs.nasa.gov/', by: 'NASA', about: 'Technical reports and papers in science and engineering.' },
+        { id: 'worldbank', name: 'World Bank Open Knowledge', home: 'https://openknowledge.worldbank.org/', by: 'World Bank', about: 'Reports and research papers on development and economics.' },
+        { id: 'whoiris', name: 'WHO IRIS', home: 'https://iris.who.int/', by: 'World Health Organization', about: 'WHO publications and reports.' },
+        { id: 'loc', name: 'Library of Congress', home: 'https://www.loc.gov/', by: 'US Library of Congress', about: 'Rare books, maps, manuscripts and photos free to view online (with the World Digital Library).' },
+        { id: 'europeana', name: 'Europeana', home: 'https://www.europeana.eu/', by: 'European Union', about: 'Books, manuscripts, maps, art and archives free to reuse.' }
     ];
+    /* Indian or global: the switch at the top of the results shows one group at a time. */
+    const GLOBAL = new Set(['noolaham', 'openstax', 'arxiv', 'pmc', 'ncbibooks', 'eric', 'ntrs', 'worldbank', 'whoiris', 'loc', 'europeana']);
+    SOURCES.forEach((x) => { x.region = GLOBAL.has(x.id) ? 'global' : 'india'; });
+    const REGIONS = [['india', 'Indian sources'], ['global', 'Global sources']];
     const SOURCE = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
+
+    /* Free sites whose results cannot be read by the helper: offered as links (folded away) under the results. {q} = the search words. */
+    const MORE_SITES = [
+        ['india', 'SWAYAM Plus', 'https://swayamplus.education.gov.in/', 'Job-linked online courses with credits (Ministry of Education, IIT Madras)'],
+        ['india', 'Spoken Tutorial', 'https://spoken-tutorial.org/', 'Video lessons on free software (IIT Bombay)'],
+        ['india', 'FOSSEE', 'https://fossee.in/', 'Free software for science and engineering (IIT Bombay)'],
+        ['india', 'Indian Culture Portal', 'https://indianculture.gov.in/', 'Rare books, manuscripts, archives and gazetteers (Ministry of Culture)'],
+        ['india', 'Abhilekh Patal', 'https://www.abhilekh-patal.in/', 'National Archives of India records (sign-up for full records)'],
+        ['india', 'National Mission for Manuscripts', 'https://www.namami.gov.in/', 'Catalogue of Indian manuscripts (Ministry of Culture)'],
+        ['india', 'Bharatavani', 'https://bharatavani.in/', 'Dictionaries and knowledge in Indian languages (CIIL)'],
+        ['india', 'Open Government Data', 'https://www.data.gov.in/', 'Government datasets'],
+        ['india', 'MoSPI', 'https://www.mospi.gov.in/', 'Official statistics and survey reports'],
+        ['india', 'Census of India', 'https://censusindia.gov.in/', 'Census tables and reports'],
+        ['india', 'Reserve Bank of India', 'https://www.rbi.org.in/', 'Reports, bulletins and economic statistics'],
+        ['india', 'Museums of India', 'https://museumsofindia.gov.in/', 'Museum objects with pictures and descriptions'],
+        ['india', 'Tamil Digital Library', 'https://www.tamildigitallibrary.in/', 'Rare Tamil books, periodicals and manuscripts (Govt of Tamil Nadu)'],
+        ['india', 'Tamil Virtual Academy', 'https://www.tamilvu.org/', 'Tamil literature, dictionaries and courses (Govt of Tamil Nadu)'],
+        ['india', 'Roja Muthiah Research Library', 'https://www.rmrl.in/', 'Rare Tamil books, journals and newspapers'],
+        ['india', 'Tamil Heritage Foundation', 'https://www.tamilheritage.org/', 'Tamil manuscripts, e-books, audio and video'],
+        ['global', 'MIT OpenCourseWare', 'https://ocw.mit.edu/search/?q={q}', 'Course material and video lectures (MIT)'],
+        ['global', 'Open Textbook Library', 'https://open.umn.edu/opentextbooks/', 'Open textbooks (University of Minnesota)'],
+        ['global', 'LibreTexts', 'https://libretexts.org/', 'Open textbooks (UC Davis)'],
+        ['global', 'MERLOT', 'https://www.merlot.org/merlot/materials.htm?keywords={q}', 'Peer-reviewed learning material (California State University)'],
+        ['global', 'OpenLearn', 'https://www.open.edu/openlearn/', 'Free short courses (The Open University, UK)'],
+        ['global', 'HathiTrust', 'https://babel.hathitrust.org/cgi/ls?q1={q}&lmt=ft', 'Public-domain digitised books'],
+        ['global', 'UNESCO Digital Library', 'https://unesdoc.unesco.org/', 'UNESCO reports and publications'],
+        ['global', 'CORE', 'https://core.ac.uk/search?q={q}', 'Open-access research papers (The Open University and Jisc)'],
+        ['global', 'BASE', 'https://www.base-search.net/Search/Results?lookfor={q}', 'Search engine for open-access papers (Bielefeld University)'],
+        ['global', 'Tamil Lexicon', 'https://dsal.uchicago.edu/dictionaries/tamil-lex', 'University of Madras Tamil Lexicon, searchable (University of Chicago)'],
+        ['global', 'Cologne Tamil Lexicons', 'https://www.sanskrit-lexicon.uni-koeln.de/tamildictionaries/index.html', 'Digitised Tamil dictionaries (University of Cologne)'],
+        ['global', 'Digital Tamil Studies', 'https://tamil.digital.utsc.utoronto.ca/', 'Tamil-language digital collections (University of Toronto)']
+    ];
 
     /* ---------- Search addresses ---------- */
     /* NDLI: educationalLevel[]=ug|pg, inLanguage[]=eng, sourceOrganization[]=nptel|inflibnet_epgp|cec ... */
@@ -118,7 +176,28 @@
           what: 'Full-text PhD theses from Indian universities.' },
         { src: 'shodhgangotri', hs: 'shodhgangotri', title: 'Shodhgangotri synopses', levels: ['research'], kinds: ['thesis'],
           uses: ['year', 'newest'], url: (w, f) => dspace('https://shodhgangotri.inflibnet.ac.in/', w, f),
-          what: 'PhD synopses and research proposals (research in progress).' }
+          what: 'PhD synopses and research proposals (research in progress).' },
+        /* More free sources (title-search links are used only if the helper is missing) */
+        ...[
+            ['egyankosh', ['ug', 'pg'], ['book', 'video', 'module'], 'IGNOU study material', (w) => 'https://egyankosh.ac.in/simple-search?query=' + enc(w), {}],
+            ['cec', ['ug'], ['module', 'video'], 'CEC e-content and videos', (w) => 'https://www.ndl.gov.in/he_search?key=' + enc(w) + '&sourceOrganization%5B%5D=cec', { via: 'NDLI', uses: ['level', 'language'] }],
+            ['eparlib', ['research', 'pg', 'exam'], ['docs'], 'Parliament debates and reports', (w) => 'https://eparlib.sansad.in/simple-search?query=' + enc(w), { lang: 'eng' }],
+            ['indiacode', ['pg', 'research', 'exam'], ['docs'], 'Indian Acts (India Code)', (w) => 'https://www.indiacode.nic.in/simple-search?query=' + enc(w), { lang: 'eng' }],
+            ['nopr', ['research', 'pg'], ['article'], 'CSIR journal articles (NOPR)', (w) => 'https://nopr.niscpr.res.in/simple-search?query=' + enc(w), { lang: 'eng' }],
+            ['krishikosh', ['research', 'pg'], ['thesis', 'book', 'article'], 'Agriculture theses and reports (Krishikosh)', () => 'https://krishikosh.egranth.ac.in/', { lang: 'eng' }],
+            ['madurai', ['ug', 'pg', 'research'], ['book'], 'Tamil classics (Project Madurai)', () => 'https://www.projectmadurai.org/pmworks.html', { noYear: true, lang: 'tam' }],
+            ['noolaham', ['research', 'pg'], ['book', 'heritage'], 'Tamil documents (Noolaham)', (w) => 'https://noolaham.org/wiki/index.php?search=' + enc(w), { noYear: true, lang: 'tam' }],
+            ['openstax', ['ug'], ['book'], 'Free textbooks (OpenStax)', () => 'https://openstax.org/subjects', { noYear: true, lang: 'eng', licence: 'CC BY' }],
+            ['arxiv', ['research', 'pg'], ['article'], 'Research papers (arXiv)', (w) => 'https://arxiv.org/search/?searchtype=all&query=' + enc(w), { lang: 'eng' }],
+            ['pmc', ['research', 'pg'], ['article'], 'Medical and life-science articles (PubMed Central)', (w) => 'https://pmc.ncbi.nlm.nih.gov/search/?term=' + enc(w), { lang: 'eng' }],
+            ['ncbibooks', ['pg', 'research'], ['book'], 'Medical and science books (NCBI Bookshelf)', (w) => 'https://www.ncbi.nlm.nih.gov/books/?term=' + enc(w), { lang: 'eng' }],
+            ['eric', ['research', 'pg'], ['article'], 'Education research (ERIC)', (w) => 'https://eric.ed.gov/?q=' + enc(w), { lang: 'eng' }],
+            ['ntrs', ['research'], ['article'], 'NASA technical reports', (w) => 'https://ntrs.nasa.gov/search?q=' + enc(w), { lang: 'eng' }],
+            ['worldbank', ['research', 'pg'], ['article', 'docs'], 'World Bank reports', (w) => 'https://openknowledge.worldbank.org/search?query=' + enc(w), { lang: 'eng' }],
+            ['whoiris', ['research'], ['article', 'docs'], 'WHO publications', (w) => 'https://iris.who.int/search?query=' + enc(w), { lang: 'eng' }],
+            ['loc', ['research'], ['heritage'], 'Library of Congress digital collections', (w) => 'https://www.loc.gov/search/?q=' + enc(w), {}],
+            ['europeana', ['research'], ['heritage'], 'Europeana cultural heritage', (w) => 'https://www.europeana.eu/en/search?query=' + enc(w), {}]
+        ].map(([src, levels, kinds, title, url, more]) => ({ src, hs: src, title, levels, kinds, uses: ['year'], url, what: SOURCES.find((x) => x.id === src).about, ...more }))
     ];
 
     /* ---------- Sources and subjects added in the Admin Portal (OER sources section) ---------- */
@@ -134,7 +213,7 @@
             if (!name || !/^https:\/\//.test(home)) return;
             const id = 'c' + i, kindText = String(x.kind || '');
             const kinds = KIND_WORDS.filter(([, re]) => re.test(kindText)).map(([k]) => k);
-            SOURCES.push({ id, name, home, by: String(x.by || '').trim() || 'Added by the library', about: kindText || 'Added by the library.', custom: true });
+            SOURCES.push({ id, name, home, by: String(x.by || '').trim() || 'Added by the library', about: kindText || 'Added by the library.', custom: true, region: 'both' });
             const hasQ = /^https:\/\//.test(search) && search.includes('{q}');
             CARDS.push({ src: id, hs: hasQ ? 'custom' : '', cid: i, custom: true, title: name, levels: ['ug', 'pg', 'exam', 'entrance', 'research'], kinds: kinds.length ? kinds : ['book', 'module'],
                 uses: [], url: (w) => hasQ ? search.split('{q}').join(enc(w)) : home, browse: !hasQ,
@@ -167,7 +246,7 @@
     /* Choice from the home-page search box ("type" in the address). */
     function preset(type) {
         const t = String(type || '').toLowerCase();
-        const f = { sources: [], levels: [], kinds: [], from: 0, to: 0, lang: '', newest: false, subject: '' };
+        const f = { sources: [], levels: [], kinds: [], from: 0, to: 0, lang: '', newest: false, subject: '', region: (state && state.f && state.f.region) || 'india' };
         if (/ug|pg|course/.test(t)) f.levels = ['ug', 'pg'];
         else if (/competitive|entrance|exam/.test(t)) f.levels = ['exam', 'entrance'];
         else if (/thes|research/.test(t)) f.levels = ['research'];
@@ -179,7 +258,9 @@
     /* ---------- Page ---------- */
     let state = null;
 
+    const inRegion = (card, f) => { const r = SOURCE[card.src] && SOURCE[card.src].region; return !r || r === 'both' || r === (f.region || 'india'); };
     function shown(card, f) {
+        if (!inRegion(card, f)) return false;
         if (f.sources.length && !f.sources.includes(card.src)) return false;
         if (f.levels.length && !card.levels.some((l) => f.levels.includes(l))) return false;
         if (f.kinds.length && !card.kinds.some((k) => f.kinds.includes(k))) return false;
@@ -233,7 +314,8 @@
 
     function yearGroup(f, onChange) {
         const box = el('details', 'oer-fgroup');
-        box.open = true;
+        
+        box.open = !!(f.from || f.to || f.newest);
         box.append(el('summary', 'oer-fhead', 'Year (how recent)'));
         const row = el('div', 'oer-years');
         const make = (label, key) => {
@@ -266,19 +348,19 @@
         ni.checked = f.newest;
         ni.addEventListener('change', () => { f.newest = ni.checked; onChange(); });
         newest.append(ni, el('span', 'oer-fname', 'Newest first'));
-        box.append(row, quick, newest, el('p', 'oer-fhelp', 'Only results with a year inside your range are shown. NPTEL, e-Adhyayan and Virtual Labs give no year, so they are left out while a year is set.'));
+        box.append(row, quick, newest, el('p', 'oer-fhelp', 'Only results with a year inside your range are shown. Sources that give no year (such as NPTEL, Virtual Labs, Project Madurai and OpenStax) are left out while a year is set.'));
         return box;
     }
 
     function langGroup(f, onChange) {
         const box = el('details', 'oer-fgroup');
-        box.open = false;
+        box.open = !!f.lang;
         box.append(el('summary', 'oer-fhead', 'Language'));
         const sel = el('select', 'oer-lang');
         sel.setAttribute('aria-label', 'Language');
         LANGS.forEach(([v, label]) => { const o = el('option', '', label); o.value = v; o.selected = f.lang === v; sel.append(o); });
         sel.addEventListener('change', () => { f.lang = sel.value; onChange(); });
-        box.append(sel, el('p', 'oer-fhelp', 'Hindi and Tamil are searched on NDLI, e-PG Pathshala and SWAYAM Prabha. English also keeps SWAYAM, NPTEL, e-Adhyayan and Virtual Labs (English courses).'));
+        box.append(sel, el('p', 'oer-fhelp', 'Hindi is searched on NDLI, CEC, e-PG Pathshala and SWAYAM Prabha; Tamil also on Project Madurai and Noolaham. English keeps the English-language sources.'));
         return box;
     }
 
@@ -350,7 +432,13 @@
        a short and clear title, a newer year and the source's own order. */
     const STOPW = new Set('a an and are as at by for from in into is of on or the to with'.split(' '));
     const stemW = (w) => w.length > 4 ? w.replace(/(ies|ied)$/, 'y').replace(/(ing|ed|es|s|ment|ation|ational|ers?|ics)$/, '') : w;
-    const toks = (t) => String(t || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !STOPW.has(w));
+    const toks = (t) => String(t || '').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !STOPW.has(w));
+    function share(x) {
+        const qw = toks(state.words);
+        if (!qw.length) return 1;
+        const tt = toks([x.title, x.subject, x.by, x.note].join(' ')).map(stemW);
+        return qw.filter((w) => { const sw = stemW(w); return tt.some((y) => y.startsWith(sw) || (y.length > 3 && sw.startsWith(y))); }).length / qw.length;
+    }
     function score(x, words, rank) {
         const t = String(x.title || '').toLowerCase(), tt = toks(t).map(stemW), qw = toks(words);
         if (!qw.length) return -rank;
@@ -366,8 +454,8 @@
         return s - rank * 0.6;
     }
     /* The same item found in two sources (NDLI also lists NPTEL, e-PG Pathshala and SWAYAM Prabha) is shown once. */
-    const VIA_NDLI = new Set(['ndli', 'ndliexam', 'epgp', 'swayamprabha']);
-    const sameKey = (t) => String(t || '').toLowerCase().replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\b(noc|nptel|new|video|lecture|lectures|module|e-?text)\b/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const VIA_NDLI = new Set(['ndli', 'ndliexam', 'epgp', 'swayamprabha', 'cec']);
+    const sameKey = (t) => String(t || '').toLowerCase().replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\b(noc|nptel|new|video|lecture|lectures|module|e-?text)\b/g, ' ').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
     function combined(cards, words, f, head) {
         const feeds = cards.filter((c) => c.hs).map((c) => ({ card: c, start: 0, more: false, total: 0, error: '', done: false, next: null }));
         const wrap = el('div', 'oer-combined');
@@ -384,18 +472,42 @@
         const list = el('ol', 'oer-hits-list oer-all'), moreBtn = el('button', 'oer-more', 'Load more results');
         moreBtn.type = 'button';
         moreBtn.hidden = true;
+        const showBtn = el('button', 'oer-more oer-show', 'Show more results'), weakNote = el('p', 'oer-weak');
+        showBtn.type = 'button';
+        showBtn.hidden = weakNote.hidden = true;
         lines.hidden = failNote.hidden = empty.hidden = true;
-        wrap.append(prog, lines, chipsBar, failNote, empty, list, moreBtn);
+        /* Results by source: folded away; the user opens it only if they want to see each source's numbers. */
+        const bySource = el('details', 'oer-bysource'), bySum = el('summary', '', 'See results by source');
+        bySource.append(bySum, chipsBar);
+        bySource.hidden = true;
+        wrap.append(prog, lines, bySource, failNote, empty, list, showBtn, weakNote, moreBtn);
         const items = [], seen = new Set(), byKey = new Map();
-        let picked = '', logged = false;
+        const STEP = 50;
+        let lastRound = [], picked = '', logged = false, limit = STEP, showWeak = false, inView = 0, leftHere = 0;
+        showBtn.addEventListener('click', () => { limit += STEP; drawList(); drawStatus(lastRound); });
         const strict = !!(f.from || f.to || f.kinds.length);   /* filters checked on each result here */
         const kept = {};                                       /* results kept per source after those checks */
         const keyOf = (d) => cardKey(d.card);
 
         function drawList() {
-            const sorted = items.slice().sort((x, y) => (f.newest ? ((y.year || 0) - (x.year || 0)) : 0) || (y.s - x.s));
-            list.replaceChildren(...sorted.map(allItem));
-            [...list.children].forEach((li) => { li.hidden = !!picked && li.dataset.key !== picked; });
+            const mine = items.filter((x) => !picked || cardKey(x.card) === picked);
+            const pool = mine.filter((x) => showWeak || !x.weak);
+            const sorted = pool.sort((x, y) => (f.newest ? ((y.year || 0) - (x.year || 0)) : 0) || (x.weak - y.weak) || (y.s - x.s));
+            const show = sorted.slice(0, limit);
+            list.replaceChildren(...show.map(allItem));
+            inView = pool.length;
+            leftHere = pool.length - show.length;
+            showBtn.hidden = leftHere <= 0;
+            showBtn.textContent = 'Show ' + Math.min(STEP, leftHere) + ' more results (' + leftHere + ' left)';
+            const weakN = mine.filter((x) => x.weak).length;
+            weakNote.hidden = !weakN || leftHere > 0;
+            weakNote.replaceChildren();
+            if (weakN) {
+                const b = el('button', 'oer-link', showWeak ? 'Hide them again' : 'Show them');
+                b.type = 'button';
+                b.addEventListener('click', () => { showWeak = !showWeak; limit = Math.max(limit, STEP); drawList(); facets(); drawStatus(lastRound); });
+                weakNote.append(showWeak ? weakN + ' weaker matches are shown at the end (your search words are not in their titles). ' : weakN + ' weaker matches are hidden (your search words are not in their titles). ', b);
+            }
         }
         function drawChips() {
             const have = feeds.filter((d) => d.done && !d.error && d.total > 0);
@@ -404,12 +516,15 @@
                 b.type = 'button';
                 b.append(el('span', 'oer-cat-n', n));
                 b.setAttribute('aria-pressed', String(picked === key));
-                b.addEventListener('click', () => { picked = key; drawChips(); drawList(); });
+                b.addEventListener('click', () => { picked = key; limit = STEP; drawChips(); drawList(); drawStatus(lastRound); });
                 return b;
             };
             const shownHave = strict ? have.filter((d) => kept[keyOf(d)]) : have;
             chipsBar.replaceChildren(make('All sources', String(shownHave.length), ''), ...shownHave.map((d) => make(d.card.title, (strict ? kept[keyOf(d)] + (d.more ? '+' : '') : d.total.toLocaleString('en-IN')), keyOf(d))));
-            chipsBar.hidden = !shownHave.length;
+            chipsBar.hidden = false;
+            bySource.hidden = !shownHave.length;
+            const pk = picked && shownHave.find((d) => keyOf(d) === picked);
+            bySum.textContent = pk ? 'Showing only: ' + pk.card.title + ' (change)' : 'See results by source (' + shownHave.length + ' sources)';
             /* Source filter on the left: show the real number of results */
             const sums = {};
             feeds.forEach((d) => { if (d.done && !d.error) sums[d.card.src] = (sums[d.card.src] || 0) + (strict ? (kept[keyOf(d)] || 0) : d.total); });
@@ -421,7 +536,7 @@
             const nav = document.querySelector('.oer-filters');
             if (!nav) return;
             const has = { src: new Set(), level: new Set(), kind: new Set() };
-            items.forEach((x) => {
+            items.filter((x) => showWeak || !x.weak).forEach((x) => {
                 has.src.add(x.card.src); (x.also || []).forEach((a) => { const s = SOURCES.find((y) => y.name === a.name); if (s) has.src.add(s.id); });
                 x.card.levels.forEach((l) => has.level.add(l));
                 (x.kinds || x.card.kinds).forEach((k) => has.kind.add(k));
@@ -445,11 +560,12 @@
                 /* A subject shows when one of its main words (not "science", "studies" ...) is in a result's subject or title. */
                 const all = toks(sub), main = all.filter((x) => !/^(science|sciences|studies|study|engineering|technology|education)$/.test(x));
                 const w = (main.length ? main : all).map(stemW);
-                return items.some((x) => { const t = toks((x.subject || '') + ' ' + (x.title || '')).map(stemW); return w.some((a) => t.some((y) => y.startsWith(a) || (y.length > 3 && a.startsWith(y)))); });
+                return items.some((x) => (showWeak || !x.weak) && (() => { const t = toks((x.subject || '') + ' ' + (x.title || '')).map(stemW); return w.some((a) => t.some((y) => y.startsWith(a) || (y.length > 3 && a.startsWith(y)))); })());
             };
             hideIn('oer-fsubject', (v) => v === '' || inItems(v), !!f.subject);
         }
         function drawStatus(round) {
+            lastRound = round;
             const todo = round.length, finished = round.filter((d) => d.done).length;
             const pending = round.filter((d) => !d.done).map((d) => SOURCE[d.card.src].name);
             const busy = finished < todo;
@@ -459,16 +575,15 @@
             waiting.textContent = pending.length ? 'Still loading: ' + [...new Set(pending)].join(', ') : '';
             const total = feeds.reduce((n, d) => n + (d.total || 0), 0), ok = feeds.filter((d) => d.done && !d.error).length;
             lines.hidden = !items.length && busy;
-            lines.textContent = strict
-                ? items.length + ' results match your filters, from ' + ok + ' of ' + feeds.length + ' sources' + (feeds.some((d) => d.more) && !busy ? ' · press “Load more” to check more' : '') + (busy ? ' · more loading…' : '')
-                : total.toLocaleString('en-IN') + ' results found in ' + ok + ' of ' + feeds.length + ' sources · showing ' + items.length + (busy ? ' · more loading…' : '');
+            const showing = Math.min(limit, inView);
+            lines.textContent = (showing ? 'Showing the best ' + showing + ' results' + (strict ? ' that match your filters' : '') : '') + (busy ? (showing ? ' · ' : '') + 'more loading…' : '');
             const failed = feeds.filter((d) => d.error).map((d) => SOURCE[d.card.src].name);
             failNote.hidden = !failed.length;
             failNote.textContent = 'Could not read now: ' + [...new Set(failed)].join(', ') + ' – please try again later.';
             empty.hidden = busy || items.length > 0;
-            moreBtn.hidden = busy || !feeds.some((d) => d.more);
+            moreBtn.hidden = busy || leftHere > 0 || !feeds.some((d) => d.more);
             moreBtn.disabled = busy;
-            moreBtn.textContent = 'Load more results';
+            moreBtn.textContent = 'Get more results from the sources';
             head.querySelector('.oer-sub') && (head.querySelector('.oer-sub').textContent = busy
                 ? 'Searching all matching sources… results appear as each source answers.'
                 : 'One list from all matching sources, best matches first. Titles open on the source’s own website.');
@@ -487,13 +602,15 @@
                         const kinds = kindsOf(x, d.card);
                         if (f.kinds.length && !kinds.some((k) => f.kinds.includes(k))) return;
                         seen.add(x.url);
-                        kept[keyOf(d)] = (kept[keyOf(d)] || 0) + 1;
+                        const weak = share(x) < 0.5;
+                        if (!weak) kept[keyOf(d)] = (kept[keyOf(d)] || 0) + 1;
                         const key = sameKey(x.title), sc = score(x, words, i + d.start), twin = key.length > 7 && byKey.get(key);
                         if (twin && VIA_NDLI.has(twin.card.hs) && !VIA_NDLI.has(d.card.hs)) {
                             /* Show the item from its own website first; NDLI goes to "Also on". */
                             twin.also = twin.also.filter((a) => a.name !== SOURCE[d.card.src].name).concat({ name: SOURCE[twin.card.src].name, url: twin.url });
                             Object.assign(twin, { title: x.title, url: x.url, by: x.by || twin.by, note: x.note || '', card: d.card, kinds });
                             twin.s = Math.max(twin.s, sc) + 2;
+                            twin.weak = twin.weak && weak;
                             return;
                         }
                         if (twin) {
@@ -503,7 +620,7 @@
                             twin.s = Math.max(twin.s, sc) + 2;
                             return;
                         }
-                        const it = { ...x, card: d.card, s: sc, also: [], kinds };
+                        const it = { ...x, card: d.card, s: sc, also: [], kinds, weak };
                         if (key.length > 7) byKey.set(key, it);
                         items.push(it);
                     });
@@ -530,27 +647,43 @@
                 }
             }));
         }
-        moreBtn.addEventListener('click', () => { moreBtn.disabled = true; moreBtn.textContent = 'Loading…'; round(); });
+        moreBtn.addEventListener('click', () => { moreBtn.disabled = true; moreBtn.textContent = 'Loading…'; limit += STEP; round(); });
         round();
         return wrap;
     }
     const cardKey = (c) => (c.custom ? 'custom' + c.cid : c.hs);
+    /* One result: the title, then one short line (source · type · year). The rest opens with "Details". */
+    let detailN = 0;
     function allItem(x) {
-        const li = el('li', 'oer-hit oer-hit-all'), top = el('div', 'oer-hit-top');
+        const li = el('li', 'oer-hit oer-hit-all' + (x.weak ? ' oer-is-weak' : ''));
         li.dataset.key = cardKey(x.card);
-        top.append(el('span', 'oer-badge-s oer-b-' + x.card.src, SOURCE[x.card.src].name), el('span', 'oer-kind', KINDS.find((k) => k[0] === (x.kinds || x.card.kinds)[0])[1]));
-        if (x.subject) top.append(el('span', 'oer-subj', 'Subject: ' + x.subject));
         const a = el('a', 'oer-hit-title', x.title || 'Untitled');
         a.href = x.url;
         a.target = '_blank';
         a.rel = 'noopener';
-        li.append(top, a);
-        const meta = [x.by, x.year, x.note, x.card.licence ? 'Licence: ' + x.card.licence : ''].filter(Boolean).join(' · ');
-        if (meta) li.append(el('span', 'oer-hit-meta', meta));
-        if (x.also && x.also.length) {
-            const also = el('span', 'oer-also', 'Also on: ');
-            x.also.forEach((o, i) => { const l = el('a', '', o.name + ' ↗'); l.href = o.url; l.target = '_blank'; l.rel = 'noopener'; if (i) also.append(', '); also.append(l); });
-            li.append(also);
+        const line = el('div', 'oer-line');
+        line.append(el('span', 'oer-badge-s oer-b-' + x.card.src, SOURCE[x.card.src].name), el('span', 'oer-kind', KINDS.find((k) => k[0] === (x.kinds || x.card.kinds)[0])[1]));
+        if (x.year) line.append(el('span', 'oer-yr', String(x.year)));
+        if (x.also && x.also.length) line.append(el('span', 'oer-yr', '+' + x.also.length + ' more ' + (x.also.length === 1 ? 'site' : 'sites')));
+        const facts = [['By', x.by], ['Subject', x.subject], ['About', x.note], ['Licence', x.card.licence]].filter(([, v]) => v);
+        li.append(a, line);
+        if (facts.length || (x.also && x.also.length)) {
+            const id = 'oer-d' + (++detailN), btn = el('button', 'oer-info', 'Details'), box = el('div', 'oer-details');
+            btn.type = 'button';
+            btn.setAttribute('aria-expanded', 'false');
+            btn.setAttribute('aria-controls', id);
+            box.id = id;
+            box.hidden = true;
+            facts.forEach(([k, v]) => { const p = el('p', ''); p.append(el('b', '', k + ': '), String(v)); box.append(p); });
+            if (x.also && x.also.length) {
+                const p = el('p', '');
+                p.append(el('b', '', 'Also on: '));
+                x.also.forEach((o, i) => { const l = el('a', '', o.name + ' ↗'); l.href = o.url; l.target = '_blank'; l.rel = 'noopener'; if (i) p.append(', '); p.append(l); });
+                box.append(p);
+            }
+            btn.addEventListener('click', () => { const open = box.hidden; box.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Hide details' : 'Details'; });
+            line.append(btn);
+            li.append(box);
         }
         return li;
     }
@@ -644,8 +777,8 @@
         toggle.addEventListener('click', () => { const on = nav.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(on)); });
         groups.append(
             subjectGroup(f, draw),
-            (() => { const g = checkGroup('Source', SOURCES.map((s) => [s.id, s.name]), f.sources, counts, draw); g.classList.add('oer-fsource'); g.querySelectorAll('input').forEach((i) => { const c = i.parentNode.querySelector('.oer-count'); if (c) { c.dataset.src = i.value; c.textContent = '–'; } }); return g; })(),
-            (() => { const g = checkGroup('Level / purpose', LEVELS, f.levels, null, draw); g.classList.add('oer-flevel'); g.append(el('p', 'oer-fhelp', 'UG and PG are checked by NDLI, e-PG Pathshala and SWAYAM Prabha. The other choices pick the sources that hold that material.')); return g; })(),
+            (() => { const g = checkGroup('Source', SOURCES.filter((x) => x.region === 'both' || x.region === (f.region || 'india')).map((x) => [x.id, x.name]), f.sources, counts, draw, f.sources.length > 0); g.classList.add('oer-fsource'); g.querySelectorAll('input').forEach((i) => { const c = i.parentNode.querySelector('.oer-count'); if (c) { c.dataset.src = i.value; c.textContent = '–'; } }); return g; })(),
+            (() => { const g = checkGroup('Level / purpose', LEVELS, f.levels, null, draw, f.levels.length > 0); g.classList.add('oer-flevel'); g.append(el('p', 'oer-fhelp', 'UG and PG are checked by NDLI, e-PG Pathshala and SWAYAM Prabha. The other choices pick the sources that hold that material.')); return g; })(),
             (() => { const g = checkGroup('Material type', KINDS, f.kinds, null, draw); g.classList.add('oer-fkind'); g.append(el('p', 'oer-fhelp', 'Each result is checked for its type. NDLI items are sorted by their title (question paper, video, module or book).')); return g; })(),
             yearGroup(f, draw),
             langGroup(f, draw)
@@ -657,10 +790,11 @@
         const mh = el('div', 'oer-main-head');
         mh.append(el('h2', 'oer-head', 'Results for “' + state.words + '”' + (f.subject ? ' in ' + f.subject : '')),
             el('p', 'oer-sub', cards.length + (cards.length === 1 ? ' source search matches' : ' source searches match') + ' your filters. ' + (state.helper ? 'Results are pulled live from each source; titles open on the source’s own website.' : 'Each one opens that source’s own results in a new tab.')));
+        main.prepend(regionSwitch(f));
         main.append(mh);
         const left = { year: [], language: [] };
         const kept = new Set(cards.map((c) => c.src));
-        CARDS.forEach((c) => { const why = skipWhy(c, f); if (why && !kept.has(c.src) && (!f.sources.length || f.sources.includes(c.src))) left[why].push(SOURCE[c.src].name); });
+        CARDS.forEach((c) => { const why = inRegion(c, f) && skipWhy(c, f); if (why && !kept.has(c.src) && (!f.sources.length || f.sources.includes(c.src))) left[why].push(SOURCE[c.src].name); });
         const parts = [];
         if (left.year.length) parts.push([...new Set(left.year)].join(', ') + ' (no year on their items)');
         if (left.language.length) parts.push([...new Set(left.language)].join(', ') + ' (cannot be filtered by this language)');
@@ -674,13 +808,58 @@
             cards.forEach((c) => ul.append(cardItem(c, words, f)));
             main.append(ul);
         }
+        main.append(moreSites(f));
         layout.append(nav, main);
         box.replaceChildren(layout);
     }
 
+    /* Indian / Global switch: one group of sources at a time, so the list stays short. */
+    function regionSwitch(f) {
+        const bar = el('div', 'oer-region');
+        bar.setAttribute('role', 'group');
+        bar.setAttribute('aria-label', 'Show Indian or global sources');
+        REGIONS.forEach(([r, label]) => {
+            const n = new Set(CARDS.filter((c) => c.hs && inRegion(c, { region: r })).map((c) => c.src)).size;
+            const b = el('button', 'oer-cat oer-rbtn', label);
+            b.type = 'button';
+            b.title = n + ' sources';
+            b.setAttribute('aria-pressed', String((f.region || 'india') === r));
+            b.addEventListener('click', () => {
+                if ((f.region || 'india') === r) return;
+                state.f.region = r;
+                state.f.sources = [];
+                try { const u = new URL(location.href); u.searchParams.set('region', r); history.replaceState(history.state, '', u); } catch (e) {}
+                draw();
+            });
+            bar.append(b);
+        });
+        return bar;
+    }
+    /* Other free sites for the same region, folded away so they do not add to the list. */
+    function moreSites(f) {
+        const list = MORE_SITES.filter(([r]) => r === (f.region || 'india'));
+        const box = el('details', 'oer-moresites');
+        box.append(el('summary', '', 'More free sites to look on (' + list.length + ') – they open on their own website'));
+        const ul = el('ul', 'oer-mlist');
+        list.forEach(([, name, url, what]) => {
+            const li = el('li'), a = el('a', '', name + ' ↗');
+            a.href = url.split('{q}').join(enc(state.words));
+            a.target = '_blank';
+            a.rel = 'noopener';
+            li.append(a, el('span', 'oer-cby', ' – ' + what + (url.includes('{q}') ? ' (opens with your search words)' : '')));
+            ul.append(li);
+        });
+        box.append(ul);
+        return box;
+    }
+
     function run(words, type, box, onPick, helper) {
         addCustom(window.OER_SETTINGS);
+        state = null;
+        let region = 'india';
+        try { if (new URL(location.href).searchParams.get('region') === 'global') region = 'global'; } catch (e) {}
         state = { words: String(words || '').trim(), f: preset(type), box, type, helper: /^https:\/\//.test(helper || '') ? helper.trim() : '' };
+        state.f.region = region;
         draw();
     }
     function select(type) {

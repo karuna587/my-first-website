@@ -639,12 +639,15 @@ function oerStatusField() {
     }).catch(() => { info.textContent = 'Not checked yet. Press “Check sources”.'; });
     const button = make('button', { type: 'button', className: 'main', textContent: 'Check sources now', disabled: !helper, onclick: async () => {
         button.disabled = true;
-        button.textContent = 'Checking… (about 20 seconds)';
+        button.textContent = 'Checking… (about 30 seconds)';
         info.textContent = 'Please wait – testing every source now…';
         table.replaceChildren();
         try {
-            const r = await fetch(helper + '/?status=1&t=' + Date.now(), { cache: 'no-store' }).then((x) => x.json());
-            if (!r || !r.ok) throw new Error((r && r.error) || 'no answer');
+            /* Two halves at once: the helper may make only 50 requests per call. */
+            const parts = await Promise.all(['1', '2'].map((n) => fetch(helper + '/?status=1&part=' + n + '&t=' + Date.now(), { cache: 'no-store' }).then((x) => x.json()).catch(() => null)));
+            const good = parts.filter((x) => x && x.ok);
+            if (!good.length) throw new Error((parts[0] && parts[0].error) || 'no answer');
+            const r = { ...good[0], results: good.flatMap((x) => x.results || []) };
             show(r);
         } catch (e) {
             info.textContent = 'The OER helper could not be reached. Check its address in the “Search box” section. (' + e.message + ')';

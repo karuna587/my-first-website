@@ -1210,6 +1210,31 @@
         .oer-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin-top: 0.5rem; font-size: 0.82rem; }
         .oer-src { color: #64748b; }
         .oer-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .oer-hit-all { padding: 0.7rem 0; }
+        .oer-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; margin-top: 0.25rem; font-size: 0.74rem; color: #64748b; }
+        .oer-yr { font-weight: 600; }
+        .oer-info { margin-left: auto; padding: 0.1rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; font: inherit; font-size: 0.74rem; font-weight: 600; color: var(--primary-blue); cursor: pointer; }
+        .oer-info:focus-visible, .oer-link:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        .oer-details { margin-top: 0.45rem; padding: 0.55rem 0.75rem; border-left: 3px solid var(--primary-blue); background: #f8fafc; font-size: 0.82rem; color: #334155; }
+        .oer-details p { margin: 0.15rem 0; }
+        .oer-details a { color: var(--primary-blue); font-weight: 600; }
+        .oer-is-weak .oer-hit-title { font-weight: 500; }
+        .oer-weak { margin: 0.9rem 0 0; font-size: 0.82rem; color: #64748b; }
+        .oer-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--primary-blue); text-decoration: underline; cursor: pointer; }
+        .oer-show { display: block; margin: 1rem auto 0.2rem; }
+        .oer-region { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.9rem; }
+        .oer-region .oer-cat { padding: 0.45rem 1rem; font-size: 0.9rem; }
+        .oer-moresites { margin-top: 1.4rem; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.6rem 0.9rem; background: #f8fafc; }
+        .oer-moresites summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; color: var(--primary-blue); }
+        .oer-mlist { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.45rem; font-size: 0.86rem; }
+        .oer-mlist a { font-weight: 600; }
+        .oer-bysource { margin: 0.5rem 0 0.2rem; }
+        .oer-bysource summary { display: inline-block; cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--primary-blue); padding: 0.25rem 0; }
+        .oer-bysource summary { list-style: none; }
+        .oer-bysource summary::-webkit-details-marker { display: none; }
+        .oer-bysource summary::before { content: '\25B8  '; }
+        .oer-bysource[open] summary::before { content: '\25BE  '; }
+        .oer-bysource summary:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
         .oer-cats { display: flex; flex-wrap: wrap; gap: 0.45rem; padding: 0.8rem 0 0.2rem; }
         .oer-cat { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 20px; background: #ffffff; font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--text-dark); cursor: pointer; }
         .oer-cat:hover { border-color: var(--primary-blue); }
@@ -1217,6 +1242,12 @@
         .oer-cat:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
         .oer-cat-n { padding: 0 0.4rem; border-radius: 10px; background: rgba(100,116,139,0.15); font-size: 0.75rem; }
         .oer-cat[aria-pressed="true"] .oer-cat-n { background: rgba(255,255,255,0.25); }
+        @media (max-width: 700px) {
+            .oer-avail { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.5rem; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+            .oer-avail .oer-cat { flex: 0 0 auto; white-space: nowrap; }
+            .oer-region { flex-wrap: nowrap; }
+            .oer-region .oer-cat { flex: 1 1 0; justify-content: center; padding: 0.45rem 0.5rem; white-space: nowrap; }
+        }
         .oer-kind-2 { background: #f1f5f9; color: #475569; }
         .oer-open.oer-here { background: var(--primary-blue); color: #ffffff; }
         .oer-here:hover, .oer-here:focus-visible { opacity: 0.9; }
@@ -1819,7 +1850,7 @@
     <!-- Library Catalog search (books from the library's SOUL Excel file, in catalog.json) -->
     <script src="catalog.js?v=6"></script>
     <!-- OER search (free, openly licensed books, articles, videos, images and courses) -->
-    <script src="oer.js?v=18"></script>
+    <script src="oer.js?v=23"></script>
     <!-- JavaScript Interactions -->
     <script>
         const searchConfig = {
@@ -2056,7 +2087,7 @@
     </script>
     <!-- Loads the text and photos saved from the admin portal (content.json) -->
     <script src="upgrade-content.js?v=15"></script>
-    <script src="site-content.js?v=28"></script>
+    <script src="site-content.js?v=29"></script>
     <!-- The publisher logos are kept inside this page, so no separate photo file is needed. -->
     <style>.publisher-logo { background-image: url("publisher-logos.webp"); }</style>
 <style>
@@ -2100,7 +2131,7 @@ html[data-theme="night"] .oer-progress{background:#121212;border-color:#444;colo
 html[data-theme="night"] .oer-subj{background:#1f1f1f;color:#86efac;border:1px solid #444}
 html[data-theme="night"] .oer-also a{color:#f5c542}html[data-theme="night"] .oer-didyou{background:#1f1f1f;color:#fde68a;border:1px solid #444}
 html[data-theme="night"] .oer-open.oer-here{background:#f5c542;color:#241a00;border-color:#f5c542}
-html[data-theme="night"] .oer-cat{background:#121212;border-color:#555;color:#f2f2f2}html[data-theme="night"] .oer-cat[aria-pressed="true"]{background:#f5c542;border-color:#f5c542;color:#241a00}html[data-theme="night"] .oer-kind-2{background:#1b1b1b;color:#d0d0d0}
+html[data-theme="night"] .oer-moresites{background:#121212;border-color:#444}html[data-theme="night"] .oer-moresites summary,html[data-theme="night"] .oer-mlist a{color:#f5c542}html[data-theme="night"] .oer-info{background:#121212;border-color:#555;color:#f5c542}html[data-theme="night"] .oer-details{background:#1b1b1b;color:#e5e5e5;border-color:#f5c542}html[data-theme="night"] .oer-details a,html[data-theme="night"] .oer-link{color:#f5c542}html[data-theme="night"] .oer-line,html[data-theme="night"] .oer-weak{color:#bdbdbd}html[data-theme="night"] .oer-bysource summary{color:#f5c542}html[data-theme="night"] .oer-cat{background:#121212;border-color:#555;color:#f2f2f2}html[data-theme="night"] .oer-cat[aria-pressed="true"]{background:#f5c542;border-color:#f5c542;color:#241a00}html[data-theme="night"] .oer-kind-2{background:#1b1b1b;color:#d0d0d0}
 html[data-theme="night"] .oer-note{background:#0f2e1b;border-color:#166534;color:#bbf7d0}html[data-theme="night"] .oer-home,html[data-theme="night"] .oer-head,html[data-theme="night"] .oer-title,html[data-theme="night"] .oer-sites h3,html[data-theme="night"] .oer-chip,html[data-theme="night"] .oer-more,html[data-theme="night"] .oer-open,html[data-theme="night"] .oer-nav-btn.on{color:#f5c542}html[data-theme="night"] .oer-nav,html[data-theme="night"] .oer-main{background:#121212;border-color:#2b2b2b}html[data-theme="night"] .oer-nav-btn{color:#f2f2f2}html[data-theme="night"] .oer-nav-btn:hover{background:#1b1b1b}html[data-theme="night"] .oer-nav-btn.on{background:#262626;border-color:#f5c542}html[data-theme="night"] .oer-count{background:#000;border-color:#555;color:#d0d0d0}html[data-theme="night"] .oer-main-head,html[data-theme="night"] .oer-item{border-color:#2b2b2b}html[data-theme="night"] .oer-by,html[data-theme="night"] .oer-about,html[data-theme="night"] .oer-src,html[data-theme="night"] .oer-wait,html[data-theme="night"] .oer-none,html[data-theme="night"] .oer-sub,html[data-theme="night"] .oer-nav-head{color:#d0d0d0}html[data-theme="night"] .oer-empty{color:#fdba74}html[data-theme="night"] .oer-kind{background:#262626;color:#f2f2f2}html[data-theme="night"] .oer-lic{background:#0f2e1b;color:#86efac}html[data-theme="night"] .oer-sites{background:#0a0a0a;border-color:#2b2b2b}html[data-theme="night"] .oer-chip,html[data-theme="night"] .oer-more,html[data-theme="night"] .oer-open{background:#121212;border-color:#555}html[data-theme="night"] .oer-open:hover{background:#f5c542;color:#241a00}html[data-theme="night"] .oer-thumb{background:#262626}html[data-theme="night"] .oer-bar{background:#0a0a0a;border-color:#2b2b2b;color:#f5c542}html[data-theme="night"] .oer-back{background:#121212;color:#f5c542;border-color:#555}html[data-theme="night"] .oer-back:hover{background:#1b1b1b}
 html[data-theme="blue"] .oer-bar{background:#eaf1f7;border:0;box-shadow:inset 0 -3px #d97706}
 /* ---- University Blue ---- */
