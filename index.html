@@ -237,6 +237,7 @@
             font-weight: 600;
             font-size: 1rem;
         }
+        .search-options[hidden] { display: none; }
         .search-options {
             display: flex;
             flex-wrap: wrap;
@@ -1867,7 +1868,7 @@
             catalog: { placeholder: "Search Library Catalog...", options: ["Keyword", "Title", "Author", "Subject", "ISBN", "Series", "Call No.", "Acc No."] },
             onos: { placeholder: "Search ONOS Database...", options: ["Article Title", "Keyword", "Journal Title", "Author", "Subject", "ISSN/ISBN"] },
             etd: { placeholder: "Search ETD (Theses)...", options: ["Keyword", "Title", "Researcher", "Supervisor"] },
-            oer: { placeholder: "Search courses, e-content, exam papers and theses...", options: ["All sources", "UG and PG courses", "Competitive and entrance exams", "Theses and research"] }
+            oer: { placeholder: "Search courses, e-content, exam papers and theses...", options: [] }   /* OER has no choices under the box: it searches all sources */
         };
 
         let searchType = 'catalog';
@@ -1894,6 +1895,7 @@
             document.getElementById('searchInput').placeholder = searchConfig[type].placeholder;
             const optionsContainer = document.getElementById('optionsContainer');
             optionsContainer.innerHTML = '';
+            optionsContainer.hidden = !searchConfig[type].options.length;
             searchConfig[type].options.forEach((opt, index) => {
                 const label = document.createElement('label');
                 label.className = 'radio-option clickable-filter';
@@ -1988,7 +1990,7 @@
                 const address = onosAddress(words, filter);
                 window.open(address, '_blank', 'noopener');
                 showResults('ONOS results for “' + words + '” open in a new tab. If no tab opened, use this button:', address, 'Open ONOS results');
-            } else if (searchType === 'oer') location.href = 'index.html?' + new URLSearchParams({ oer: words, type: filter });
+            } else if (searchType === 'oer') location.href = 'index.html?' + new URLSearchParams({ oer: words, type: 'All sources' });
             else location.href = 'index.html?' + new URLSearchParams({ search: words, by: filter });
         });
         /* The book list starts loading when someone clicks in the search box, so the search is quick. */
@@ -2097,7 +2099,7 @@
     </script>
     <!-- Loads the text and photos saved from the admin portal (content.json) -->
     <script src="upgrade-content.js?v=15"></script>
-    <script src="site-content.js?v=30"></script>
+    <script src="site-content.js?v=31"></script>
     <!-- The publisher logos are kept inside this page, so no separate photo file is needed. -->
     <style>.publisher-logo { background-image: url("publisher-logos.webp"); }</style>
 <style>

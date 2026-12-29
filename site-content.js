@@ -627,8 +627,8 @@
             const tab = c.search.tabs[i];
             if (!tab) return;
             searchConfig[key].placeholder = tab.placeholder;
-            searchConfig[key].options = tab.options.split(',').map((o) => o.trim()).filter(Boolean)
-                .map((o) => o.replace(/[<>"&]/g, ''));
+            searchConfig[key].options = key === 'oer' ? [] : tab.options.split(',').map((o) => o.trim()).filter(Boolean)
+                .map((o) => o.replace(/[<>"&]/g, ''));   /* OER: no choices under the search box */
             const btn = $$('.tab-btn')[i];
             btn.textContent = tab.tab;
             if (key === 'oer') { const sub = document.createElement('span'); sub.className = 'tab-sub'; sub.textContent = '(Open Educational Resources)'; btn.append(sub); }
