@@ -380,7 +380,7 @@
         if (card.hs === 'custom') p.set('id', String(card.cid));
         if (f.from) p.set('from', f.from);
         if (f.to) p.set('to', f.to);
-        if (f.newest) p.set('newest', '1');
+        /* Sources are asked for their best matches; this page then shows them newest first. */
         if (f.levels.length) p.set('lvl', f.levels.join(','));
         if (f.lang) p.set('lang', f.lang);
         return state.helper.replace(/\/+$/, '') + '/?' + p;
@@ -499,7 +499,7 @@
         wrap.append(prog, lines, bySource, failNote, empty, list, pager, weakNote);
         const items = [], seen = new Set(), byKey = new Map();
         const STEP = 50;
-        let lastRound = [], picked = '', logged = false, page = 1, pages = 1, showWeak = false, inView = 0, fetching = false;
+        let lastRound = [], picked = '', logged = false, page = 1, pages = 1, fullN = 0, showWeak = false, inView = 0, fetching = false;
         const goTo = (n) => { page = n; drawList(); drawStatus(lastRound); try { wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} };
         const strict = !!(f.from || f.to || f.kinds.length);   /* filters checked on each result here */
         const kept = {};                                       /* results kept per source after those checks */
@@ -508,12 +508,27 @@
         function drawList() {
             const mine = items.filter((x) => !picked || cardKey(x.card) === picked);
             const pool = mine.filter((x) => showWeak || !x.weak);
-            /* Recent first: newest year at the top; items with no year after them; then the best match. */
-            const sorted = pool.sort((x, y) => (x.weak - y.weak) || ((y.year || 0) - (x.year || 0)) || (y.s - x.s));
+            /* Best match groups first (all search words in the title, then most words); inside each group, newest first. */
+            const sorted = pool.sort((x, y) => (x.weak - y.weak) || ((y.tier || 0) - (x.tier || 0)) || ((y.year || 0) - (x.year || 0)) || (y.s - x.s));
             inView = pool.length;
             pages = Math.max(1, Math.ceil(pool.length / STEP));
             if (page > pages) page = pages;
-            list.replaceChildren(...sorted.slice((page - 1) * STEP, page * STEP).map(allItem));
+            fullN = pool.filter((x) => x.tier === 2).length;
+            /* Group headings: "all your words" / "some of your words", and the year inside each group. */
+            const rows = [], one = qToks(state.words).length < 2;
+            let lastG = null, lastY = null;
+            sorted.slice((page - 1) * STEP, page * STEP).forEach((x) => {
+                const g = x.weak ? 'weak' : x.tier === 2 ? 'all' : x.tier === 1 ? 'most' : 'some';
+                if (g !== lastG && !one) {
+                    rows.push(el('li', 'oer-ghead', { all: 'Match all your search words', most: 'Match most of your search words', some: 'Match some of your search words', weak: 'Weaker matches' }[g]));
+                    lastY = null;
+                }
+                const y = x.year || 0;
+                if (g !== lastG || y !== lastY) rows.push(el('li', 'oer-yhead', y ? String(y) : 'Year not given'));
+                lastG = g; lastY = y;
+                rows.push(allItem(x));
+            });
+            list.replaceChildren(...rows);
             drawPager();
             const weakN = mine.filter((x) => x.weak).length;
             weakNote.hidden = !weakN || page < pages;
@@ -625,8 +640,10 @@
             const total = feeds.reduce((n, d) => n + (d.total || 0), 0), ok = feeds.filter((d) => d.done && !d.error).length;
             lines.hidden = !items.length && busy;
             const found = strict || picked ? inView : Math.max(total, inView);
-            lines.textContent = (inView ? (strict ? found.toLocaleString('en-IN') + ' results match your filters' : 'About ' + found.toLocaleString('en-IN') + ' results found')
-                + ' · page ' + page + ' of ' + pages + ' (50 per page) · recent first' : '') + (busy ? (inView ? ' · ' : '') + 'more loading…' : '');
+            const moreAt = feeds.some((d) => d.more);
+            lines.textContent = (inView ? (strict ? inView.toLocaleString('en-IN') + ' results match your filters' : 'About ' + found.toLocaleString('en-IN') + ' results found')
+                + (qToks(state.words).length > 1 ? ' · ' + fullN.toLocaleString('en-IN') + (moreAt ? '+' : '') + ' match all your words' : '')
+                + ' · page ' + page + ' of ' + pages + (moreAt ? '+' : '') + ' (50 per page) · newest first' : '') + (busy ? (inView ? ' · ' : '') + 'more loading…' : '');
             const failed = feeds.filter((d) => d.error).map((d) => SOURCE[d.card.src].name);
             failNote.hidden = !failed.length;
             failNote.textContent = 'Could not read now: ' + [...new Set(failed)].join(', ') + ' – please try again later.';
@@ -634,7 +651,7 @@
             if (!busy) drawPager();
             head.querySelector('.oer-sub') && (head.querySelector('.oer-sub').textContent = busy
                 ? 'Searching all matching sources… results appear as each source answers.'
-                : 'One list from all matching sources, newest first. Titles open on the source’s own website.');
+                : 'One list from all matching sources: best matches first, newest first within them. Titles open on the source’s own website.');
         }
         function round(after) {
             const todo = feeds.filter((d) => d.start === 0 && !d.done || d.more);
@@ -651,7 +668,8 @@
                         const kinds = kindsOf(x, d.card);
                         if (f.kinds.length && !kinds.some((k) => f.kinds.includes(k))) return;
                         seen.add(x.url);
-                        const weak = share(x) < (qToks(state.words).length === 2 ? 1 : 0.5);   /* two-word searches need both words */
+                        const sh = share(x), weak = sh < (qToks(state.words).length === 2 ? 1 : 0.5);   /* two-word searches need both words */
+                        const tier = sh >= 1 ? 2 : sh >= 0.75 ? 1 : 0;   /* all words in the title first, then most words */
                         if (!weak) kept[keyOf(d)] = (kept[keyOf(d)] || 0) + 1;
                         const key = sameKey(x.title), sc = score(x, words, i + d.start), twin = key.length > 7 && byKey.get(key);
                         if (twin && VIA_NDLI.has(twin.card.hs) && !VIA_NDLI.has(d.card.hs)) {
@@ -660,6 +678,7 @@
                             Object.assign(twin, { title: x.title, url: x.url, by: x.by || twin.by, note: x.note || '', card: d.card, kinds });
                             twin.s = Math.max(twin.s, sc) + 2;
                             twin.weak = twin.weak && weak;
+                            twin.tier = Math.max(twin.tier || 0, tier);
                             return;
                         }
                         if (twin) {
@@ -667,9 +686,10 @@
                             if (!twin.subject && x.subject) twin.subject = x.subject;
                             if (!twin.year && x.year) twin.year = x.year;
                             twin.s = Math.max(twin.s, sc) + 2;
+                            twin.tier = Math.max(twin.tier || 0, tier);
                             return;
                         }
-                        const it = { ...x, card: d.card, s: sc, also: [], kinds, weak };
+                        const it = { ...x, card: d.card, s: sc, also: [], kinds, weak, tier };
                         if (key.length > 7) byKey.set(key, it);
                         items.push(it);
                     });
