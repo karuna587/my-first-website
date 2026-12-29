@@ -514,18 +514,15 @@
             pages = Math.max(1, Math.ceil(pool.length / STEP));
             if (page > pages) page = pages;
             fullN = pool.filter((x) => x.tier === 2).length;
-            /* Group headings: "all your words" / "some of your words", and the year inside each group. */
+            /* Group headings: "all your words" / "most" / "some". Newest first inside each group. */
             const rows = [], one = qToks(state.words).length < 2;
-            let lastG = null, lastY = null;
+            let lastG = null;
             sorted.slice((page - 1) * STEP, page * STEP).forEach((x) => {
                 const g = x.weak ? 'weak' : x.tier === 2 ? 'all' : x.tier === 1 ? 'most' : 'some';
                 if (g !== lastG && !one) {
                     rows.push(el('li', 'oer-ghead', { all: 'Match all your search words', most: 'Match most of your search words', some: 'Match some of your search words', weak: 'Weaker matches' }[g]));
-                    lastY = null;
                 }
-                const y = x.year || 0;
-                if (g !== lastG || y !== lastY) rows.push(el('li', 'oer-yhead', y ? String(y) : 'Year not given'));
-                lastG = g; lastY = y;
+                lastG = g;   /* the year shows on each result's own line, with no year headings */
                 rows.push(allItem(x));
             });
             list.replaceChildren(...rows);
