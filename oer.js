@@ -427,23 +427,40 @@
     /* Ranking: how many search words are in the title (with word endings ignored), the exact phrase,
        a short and clear title, a newer year and the source's own order. */
     const STOPW = new Set('a an and are as at by for from in into is of on or the to with'.split(' '));
-    const stemW = (w) => w.length > 4 ? w.replace(/(ies|ied)$/, 'y').replace(/(ing|ed|es|s|ment|ation|ational|ers?|ics)$/, '') : w;
+    /* Word matching: "libraries" = "library", "computing" = "computer", but "information" is not "informal" and "physics" is not "physiology". */
+    const stemW = (w) => { w = String(w || '').toLowerCase(); if (!/^[a-z0-9]+$/.test(w)) return w;
+        if (w.length > 4 && /ies$/.test(w)) w = w.slice(0, -3) + 'y'; else if (/(sses|xes|ches|shes)$/.test(w)) w = w.slice(0, -2); else if (w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w)) w = w.slice(0, -1);
+        if (w.length > 5 && /ing$/.test(w)) w = w.slice(0, -3); else if (w.length > 4 && /ed$/.test(w)) w = w.slice(0, -2);
+        if (w.length > 4 && /e$/.test(w)) w = w.slice(0, -1);
+        return w; };
+    const sameW = (a, b) => { if (!a || !b) return false; if (a === b) return true;
+        const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+        if (!l.startsWith(s)) return false;
+        if (!/^[a-z0-9]+$/.test(l)) return s.length >= 3;   /* Tamil and other scripts: word start is enough */
+        return s.length >= 4 && /^(s|es|e|er|ers|ing|ed|al|ally|ly|ic|ical)$/.test(l.slice(s.length)); };
     const toks = (t) => String(t || '').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !STOPW.has(w));
+    /* Short forms in the search are written out, as the helper does (LIS = library information science). */
+    const SHORTW = { lis: 'library information science', ict: 'information communication technology', ai: 'artificial intelligence', ml: 'machine learning',
+        dbms: 'database management', iot: 'internet things', hrm: 'human resource management', evs: 'environmental studies', maths: 'mathematics', math: 'mathematics',
+        cse: 'computer science', ece: 'electronics communication', eee: 'electrical electronics', mech: 'mechanical', chem: 'chemistry', phy: 'physics', bio: 'biology',
+        eco: 'economics', econ: 'economics', mgmt: 'management', ir: 'information retrieval', os: 'operating systems', dsa: 'data structures algorithms', nlp: 'natural language processing',
+        gis: 'geographic information', kms: 'knowledge management', km: 'knowledge management', ipr: 'intellectual property rights' };
+    const qToks = (q) => [...new Set(toks(q).flatMap((w) => SHORTW[w] ? SHORTW[w].split(' ') : [w]))];
     function share(x) {
-        const qw = toks(state.words);
+        const qw = qToks(state.words);
         if (!qw.length) return 1;
         const tt = toks([x.title, x.subject, x.by, x.note].join(' ')).map(stemW);
-        return qw.filter((w) => { const sw = stemW(w); return tt.some((y) => y.startsWith(sw) || (y.length > 3 && sw.startsWith(y))); }).length / qw.length;
+        return qw.filter((w) => { const sw = stemW(w); return tt.some((y) => sameW(sw, y)); }).length / qw.length;
     }
     function score(x, words, rank) {
-        const t = String(x.title || '').toLowerCase(), tt = toks(t).map(stemW), qw = toks(words);
+        const t = String(x.title || '').toLowerCase(), tt = toks(t).map(stemW), qw = qToks(words);
         if (!qw.length) return -rank;
-        const hit = qw.filter((w) => { const sw = stemW(w); return tt.some((y) => y.startsWith(sw) || (y.length > 3 && sw.startsWith(y))); }).length;
+        const hit = qw.filter((w) => { const sw = stemW(w); return tt.some((y) => sameW(sw, y)); }).length;
         let s = (hit / qw.length) * 40;
         if (hit === qw.length) s += 20;
         const phrase = qw.join(' ');
         if (qw.length > 1 && toks(t).join(' ').includes(phrase)) s += 25;
-        if (tt[0] && tt[0].startsWith(stemW(qw[0]))) s += 5;
+        if (tt[0] && sameW(stemW(qw[0]), tt[0])) s += 5;
         s -= Math.max(0, tt.length - 12) * 0.4;
         if (x.year) s += Math.max(0, 6 - (new Date().getFullYear() - x.year)) * 0.5;
         if (state.f.subject && x.subject && x.subject.toLowerCase().includes(state.f.subject.toLowerCase())) s += 5;
@@ -592,7 +609,7 @@
                 /* A subject shows when one of its main words (not "science", "studies" ...) is in a result's subject or title. */
                 const all = toks(sub), main = all.filter((x) => !/^(science|sciences|studies|study|engineering|technology|education)$/.test(x));
                 const w = (main.length ? main : all).map(stemW);
-                return items.some((x) => (showWeak || !x.weak) && (() => { const t = toks((x.subject || '') + ' ' + (x.title || '')).map(stemW); return w.some((a) => t.some((y) => y.startsWith(a) || (y.length > 3 && a.startsWith(y)))); })());
+                return items.some((x) => (showWeak || !x.weak) && (() => { const t = toks((x.subject || '') + ' ' + (x.title || '')).map(stemW); return w.some((a) => t.some((y) => sameW(a, y))); })());
             };
             hideIn('oer-fsubject', (v) => v === '' || inItems(v), !!f.subject);
         }
@@ -634,7 +651,7 @@
                         const kinds = kindsOf(x, d.card);
                         if (f.kinds.length && !kinds.some((k) => f.kinds.includes(k))) return;
                         seen.add(x.url);
-                        const weak = share(x) < 0.5;
+                        const weak = share(x) < (qToks(state.words).length === 2 ? 1 : 0.5);   /* two-word searches need both words */
                         if (!weak) kept[keyOf(d)] = (kept[keyOf(d)] || 0) + 1;
                         const key = sameKey(x.title), sc = score(x, words, i + d.start), twin = key.length > 7 && byKey.get(key);
                         if (twin && VIA_NDLI.has(twin.card.hs) && !VIA_NDLI.has(d.card.hs)) {
