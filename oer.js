@@ -437,7 +437,9 @@
         const [s, l] = a.length <= b.length ? [a, b] : [b, a];
         if (!l.startsWith(s)) return false;
         if (!/^[a-z0-9]+$/.test(l)) return s.length >= 3;   /* Tamil and other scripts: word start is enough */
-        return s.length >= 4 && /^(s|es|e|er|ers|ing|ed|al|ally|ly|ic|ical)$/.test(l.slice(s.length)); };
+        const rest = l.slice(s.length);
+        if (/ic$/.test(s) && /^(al|ally)$/.test(rest)) return false;   /* "physics" is not "physical" */
+        return s.length >= 4 && /^(s|es|e|er|ers|ing|ed|al|ally|ly|ic|ical)$/.test(rest); };
     const toks = (t) => String(t || '').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !STOPW.has(w));
     /* Short forms in the search are written out, as the helper does (LIS = library information science). */
     const SHORTW = { lis: 'library information science', ict: 'information communication technology', ai: 'artificial intelligence', ml: 'machine learning',
@@ -449,7 +451,7 @@
     function share(x) {
         const qw = qToks(state.words);
         if (!qw.length) return 1;
-        const tt = toks([x.title, x.subject, x.by, x.note].join(' ')).map(stemW);
+        const tt = toks([x.title, x.subject].join(' ')).map(stemW);   /* only the title and subject count, not the publisher's name */
         return qw.filter((w) => { const sw = stemW(w); return tt.some((y) => sameW(sw, y)); }).length / qw.length;
     }
     function score(x, words, rank) {
@@ -661,6 +663,8 @@
                     if (!d.start) d.total = r.total || 0;
                     (r.items || []).forEach((x, i) => {
                         if (!x || !/^https:\/\//.test(x.url || '') || seen.has(x.url)) return;
+                        /* No year from the source: take it from the title ("… Question Paper - June 2025"). */
+                        if (!x.year) { const ty = String(x.title || '').match(/\b(19[5-9]\d|20[0-4]\d)\b/g); if (ty) { const yy = Math.max(...ty.map(Number)); if (yy <= THIS_YEAR) x.year = yy; } }
                         if ((f.from || f.to) && (!x.year || (f.from && x.year < f.from) || (f.to && x.year > f.to))) return;
                         const kinds = kindsOf(x, d.card);
                         if (f.kinds.length && !kinds.some((k) => f.kinds.includes(k))) return;
