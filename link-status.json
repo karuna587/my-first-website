@@ -1,12 +1,12 @@
 {
- "id": "mxun1d0tvq73",
- "checkedAt": "2026-12-19T16:35:26.660Z",
+ "id": "",
+ "checkedAt": "2027-01-02T01:32:07.292Z",
  "results": {
-  "https://www.science.org/journal/science": {
+  "https://dl.acm.org/": {
    "s": "ok",
    "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
   },
-  "https://dl.acm.org/": {
+  "https://www.science.org/journal/science": {
    "s": "ok",
    "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
   },
@@ -34,11 +34,11 @@
    "s": "ok",
    "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
   },
-  "https://ascelibrary.org/": {
+  "https://www.annualreviews.org/content/publications": {
    "s": "ok",
    "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
   },
-  "https://www.annualreviews.org/content/publications": {
+  "https://ascelibrary.org/": {
    "s": "ok",
    "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
   },
@@ -90,6 +90,10 @@
    "s": "ok",
    "note": ""
   },
+  "https://www.spiedigitallibrary.org/": {
+   "s": "ok",
+   "note": ""
+  },
   "https://www.tandfonline.com/": {
    "s": "ok",
    "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
@@ -102,27 +106,23 @@
    "s": "ok",
    "note": ""
   },
-  "https://benthamscience.com/": {
-   "s": "ok",
-   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
-  },
   "https://www.worldscientific.com/page/wsjournals": {
    "s": "ok",
    "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
   },
-  "https://ieeexplore.ieee.org/": {
+  "https://benthamscience.com/": {
    "s": "ok",
-   "note": ""
-  },
-  "https://www.thieme-connect.com/products/all/home.html": {
-   "s": "ok",
-   "note": ""
+   "note": "The website answers, but it does not let robots look inside. Press Open to see the page."
   },
   "https://oce.ovid.com/": {
    "s": "ok",
    "note": "Now opens login.wolterskluwer.com"
   },
-  "https://www.spiedigitallibrary.org/": {
+  "https://www.thieme-connect.com/products/all/home.html": {
+   "s": "ok",
+   "note": ""
+  },
+  "https://ieeexplore.ieee.org/": {
    "s": "ok",
    "note": ""
   },
